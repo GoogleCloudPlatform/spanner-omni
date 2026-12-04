@@ -223,15 +223,36 @@ Spanner Omni supports TLS for secure communication. By default, it uses plaintex
 
 Example commands to generate self-signed certificates using the `spanner` CLI and create the `tls-certs` Secret in `spanner-ns`:
 
+Use a dedicated CA for API and client certificates rather than the internal server `ca.crt`: Spanner servers accept any client certificate signed by `ca.crt` for internal inter-server communication.
+
 ```bash
 ns=spanner-ns
+# Internal server CA and server certificate:
 spanner certificates create-ca --ca-certificate-directory=certs --overwrite
-cp certs/ca.crt certs/ca-api.crt
-spanner certificates create-server --hostnames=*.pod.$ns --ca-certificate-directory certs --output-directory certs
+spanner certificates create-server \
+  --hostnames=*.pod.$ns \
+  --ca-certificate-directory=certs \
+  --output-directory=certs
+
+# Separate API and client CA (with its own private key directory):
+spanner certificates create-ca \
+  --ca-certificate-directory=api-certs \
+  --ca-private-key-directory=$HOME/.spanner/api-private-keys \
+  --overwrite
+cp api-certs/ca.crt certs/ca-api.crt
 endpoint="spanner.$ns,spanner.$ns.svc"
-spanner certificates create-server --filename-prefix=api --hostnames=${endpoint} --ca-certificate-directory certs --output-directory certs
+spanner certificates create-server \
+  --filename-prefix=api \
+  --hostnames=${endpoint} \
+  --ca-certificate-directory=api-certs \
+  --ca-private-key-directory=$HOME/.spanner/api-private-keys \
+  --output-directory=certs
 USERNAME=admin
-spanner certificates create-client $USERNAME --output-directory clientcerts --ca-certificate-directory certs --generate-pkcs8-key
+spanner certificates create-client $USERNAME \
+  --output-directory=clientcerts \
+  --ca-certificate-directory=api-certs \
+  --ca-private-key-directory=$HOME/.spanner/api-private-keys \
+  --generate-pkcs8-key
 
 kubectl create secret generic tls-certs \
   --from-file=ca.crt="certs/ca.crt" \
