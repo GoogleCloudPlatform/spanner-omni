@@ -18,6 +18,8 @@
 
 # One chart per location. Hence find the location for which Chart is deployed by comparing currentLocation value.
 {{- $isSingleServer := $.Values.deployment.singleServer }}
+{{- $trimmedLicenseKey := trim ($.Values.licenseKey | default "") }}
+{{- $trimmedLicenseSecret := trim ($.Values.licenseSecret | default "") }}
 
 # Root server overrides. Defaulted to an empty dict so an explicitly nil 'rootServers' does not fail rendering.
 {{- $rootServers := dict }}
@@ -63,6 +65,9 @@ spec:
     metadata:
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/spanner-config.yaml") $ | sha256sum }}
+        {{- if and $trimmedLicenseKey (not $trimmedLicenseSecret) }}
+        checksum/license: {{ $trimmedLicenseKey | sha256sum | quote }}
+        {{- end }}
         cluster-autoscaler.kubernetes.io/safe-to-evict-local-volumes: "tmp-volume"
         {{- if $.Values.deployment.featureFlagsConfigMap }}
         spanner/config-map-name: {{ $.Values.deployment.featureFlagsConfigMap }}
@@ -335,8 +340,8 @@ spec:
                 path: wrapper_key
         - name: spanner-license-key
           secret:
-            secretName: spanner-license-key
-            optional: true
+            secretName: {{ $trimmedLicenseSecret | default "spanner-license-key" }}
+            optional: {{ and (empty $trimmedLicenseKey) (empty $trimmedLicenseSecret) }}
             defaultMode: 256
             items:
               - key: LICENSE_KEY

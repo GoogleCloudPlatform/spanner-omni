@@ -14,6 +14,8 @@
 
 {{- if .Values.workers.enabled }}
 {{- $currentLoc := include "spanner-omni.currentLocation" . | fromYaml }}
+{{- $trimmedLicenseKey := trim ($.Values.licenseKey | default "") }}
+{{- $trimmedLicenseSecret := trim ($.Values.licenseSecret | default "") }}
 apiVersion: v1
 kind: Service
 metadata:
@@ -47,6 +49,9 @@ spec:
   template:
     metadata:
       annotations:
+        {{- if and $trimmedLicenseKey (not $trimmedLicenseSecret) }}
+        checksum/license: {{ $trimmedLicenseKey | sha256sum | quote }}
+        {{- end }}
         cluster-autoscaler.kubernetes.io/safe-to-evict-local-volumes: "tmp-volume"
       labels:
         {{- include "spanner-omni.labels" . | nindent 8 }}
@@ -197,8 +202,8 @@ spec:
               path: wrapper_key
       - name: spanner-license-key
         secret:
-          secretName: spanner-license-key
-          optional: true
+          secretName: {{ $trimmedLicenseSecret | default "spanner-license-key" }}
+          optional: {{ and (empty $trimmedLicenseKey) (empty $trimmedLicenseSecret) }}
           defaultMode: 256
           items:
             - key: LICENSE_KEY

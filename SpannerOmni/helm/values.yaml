@@ -26,6 +26,15 @@ namespaceOverride: ""
 # For example: --set-file licenseKey=/path/to/license.txt.
 licenseKey: ""
 
+# Name of a pre-created Kubernetes Secret in the release namespace containing the Spanner Omni
+# license under the "LICENSE_KEY" key. Mutually exclusive with `licenseKey`, and cannot be set
+# to the Helm-managed name "spanner-license-key".
+# Reference a new versioned Secret name (e.g., "spanner-license-2027") during `helm upgrade`
+# to trigger a rolling restart without passing raw keys in Helm values (in-place edits to an
+# existing Secret do not restart pods). When both `licenseKey` and `licenseSecret` are empty,
+# pods mount "spanner-license-key" optionally for backwards compatibility and Eval mode.
+licenseSecret: ""
+
 
 # The name of the current location for multi-location deployments.
 # This must match with name of one of the locations below.
