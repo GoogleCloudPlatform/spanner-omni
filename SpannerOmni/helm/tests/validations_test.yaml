@@ -376,3 +376,41 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: ".*Worker nodes.*are not supported in single-server deployments.*"
+
+  - it: should fail if licenseKey contains only whitespace
+    set:
+      licenseKey: "   "
+    asserts:
+      - failedTemplate:
+          errorPattern: ".*'licenseKey' must not be whitespace-only when set.*"
+
+  - it: should fail if licenseSecret contains only whitespace
+    set:
+      licenseSecret: "   "
+    asserts:
+      - failedTemplate:
+          errorPattern: ".*'licenseSecret' must not be whitespace-only when set.*"
+
+  - it: should fail if both licenseKey and licenseSecret are set
+    set:
+      licenseKey: "dummy-license"
+      licenseSecret: "spanner-license-2027"
+    asserts:
+      - failedTemplate:
+          errorPattern: ".*Both 'licenseKey' and 'licenseSecret' cannot be set simultaneously.*"
+
+  - it: should fail if licenseSecret is set to reserved name spanner-license-key in singleServer mode
+    set:
+      deployment:
+        singleServer: true
+      licenseSecret: "spanner-license-key"
+    asserts:
+      - failedTemplate:
+          errorPattern: ".*'licenseSecret' cannot be set to 'spanner-license-key'.*"
+
+  - it: should pass validation when licenseSecret is provided
+    set:
+      licenseSecret: "spanner-license-2027"
+    asserts:
+      - hasDocuments:
+          count: 0

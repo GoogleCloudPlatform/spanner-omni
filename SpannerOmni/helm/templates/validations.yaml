@@ -99,6 +99,22 @@ If any assertion fails, Helm will immediately abort the installation/upgrade.
   {{- fail "\n\n[FATAL] Both 'deployment.featureFlagsConfigMap' and 'deployment.spannerConfig' cannot be set simultaneously! Please choose either Option 1 (inline/external config values via 'spannerConfig') OR Option 2 (referencing a pre-created ConfigMap via 'featureFlagsConfigMap').\n" }}
 {{- end }}
 
+{{/* Validate licenseKey and licenseSecret configuration */}}
+{{- $trimmedLicenseKey := trim ($.Values.licenseKey | default "") }}
+{{- $trimmedLicenseSecret := trim ($.Values.licenseSecret | default "") }}
+{{- if and $.Values.licenseKey (empty $trimmedLicenseKey) }}
+  {{- fail "\n\n[FATAL] 'licenseKey' must not be whitespace-only when set. Provide a valid license key or omit 'licenseKey'.\n" }}
+{{- end }}
+{{- if and $.Values.licenseSecret (empty $trimmedLicenseSecret) }}
+  {{- fail "\n\n[FATAL] 'licenseSecret' must not be whitespace-only when set. Provide a pre-created Secret name or omit 'licenseSecret'.\n" }}
+{{- end }}
+{{- if and $trimmedLicenseKey $trimmedLicenseSecret }}
+  {{- fail "\n\n[FATAL] Both 'licenseKey' and 'licenseSecret' cannot be set simultaneously. Provide either inline 'licenseKey' or a pre-created Secret name via 'licenseSecret'.\n" }}
+{{- end }}
+{{- if eq $trimmedLicenseSecret "spanner-license-key" }}
+  {{- fail "\n\n[FATAL] 'licenseSecret' cannot be set to 'spanner-license-key', which is reserved for the Helm-managed 'licenseKey' Secret. Create an externally managed Secret with a distinct name (for example, 'spanner-license-2027').\n" }}
+{{- end }}
+
 {{/* Validate that an admin password secret is provided when creating a deployment in secure mode */}}
 {{- if and $.Release.IsInstall (not $.Values.global.insecureMode) }}
 {{- if empty $.Values.deployment.adminPasswordSecret }}

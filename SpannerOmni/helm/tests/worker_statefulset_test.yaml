@@ -592,3 +592,58 @@ tests:
                   path: license
         documentIndex: 1
         template: worker-statefulset.yaml
+      - notExists:
+          path: spec.template.metadata.annotations["checksum/license"]
+        documentIndex: 1
+        template: worker-statefulset.yaml
+
+  - it: should mount custom licenseSecret as required without checksum annotation
+    set:
+      currentLocation: us
+      workers:
+        enabled: true
+      licenseSecret: "spanner-license-2027"
+    asserts:
+      - notExists:
+          path: spec.template.metadata.annotations["checksum/license"]
+        documentIndex: 1
+        template: worker-statefulset.yaml
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: spanner-license-key
+            secret:
+              secretName: spanner-license-2027
+              optional: false
+              defaultMode: 256
+              items:
+                - key: LICENSE_KEY
+                  path: license
+        documentIndex: 1
+        template: worker-statefulset.yaml
+
+  - it: should mount spanner-license-key as required with checksum annotation when licenseKey is set
+    set:
+      currentLocation: us
+      workers:
+        enabled: true
+      licenseKey: "dummy-license"
+    asserts:
+      - matchRegex:
+          path: spec.template.metadata.annotations["checksum/license"]
+          pattern: "^[0-9a-f]{64}$"
+        documentIndex: 1
+        template: worker-statefulset.yaml
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: spanner-license-key
+            secret:
+              secretName: spanner-license-key
+              optional: false
+              defaultMode: 256
+              items:
+                - key: LICENSE_KEY
+                  path: license
+        documentIndex: 1
+        template: worker-statefulset.yaml

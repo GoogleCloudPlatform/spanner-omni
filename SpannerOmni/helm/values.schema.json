@@ -17,6 +17,7 @@
     "fullnameOverride": { "type": "string" },
     "namespaceOverride": { "type": "string" },
     "licenseKey": { "type": "string" },
+    "licenseSecret": { "type": "string" },
     "currentLocation": { "type": "string" },
     "platform": {
       "type": "string",

@@ -56,3 +56,19 @@ tests:
           path: metadata.namespace
           value: "custom-namespace"
         template: spanner-license-key.yaml
+
+  - it: should not render the license key secret when licenseSecret is set
+    set:
+      licenseSecret: "spanner-license-2027"
+    asserts:
+      - hasDocuments:
+          count: 0
+        template: spanner-license-key.yaml
+
+  - it: should not render the license key secret when licenseKey is whitespace-only
+    set:
+      licenseKey: "   \n"
+    asserts:
+      - hasDocuments:
+          count: 0
+        template: spanner-license-key.yaml
