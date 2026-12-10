@@ -81,7 +81,7 @@ jobs:
             echo "--------------------------------"
             echo "Testing platform: $platform"
             echo "--------------------------------"
-            helm template SpannerOmni/helm --set platform=$platform | kubeconform -strict -summary
+            helm template SpannerOmni/helm --set global.platform=$platform | kubeconform -strict -summary
           done
 
   helm-dry-run:

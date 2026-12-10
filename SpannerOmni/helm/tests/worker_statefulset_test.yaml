@@ -500,6 +500,11 @@ tests:
         enabled: true
     asserts:
       - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+        documentIndex: 1
+        template: worker-statefulset.yaml
+      - equal:
           path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
           value: true
         documentIndex: 1
@@ -512,6 +517,38 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].securityContext.privileged
           value: false
+        documentIndex: 1
+        template: worker-statefulset.yaml
+
+  - it: should require tls-certs while keeping wrapper-key optional when global.insecureMode is false
+    set:
+      currentLocation: us
+      global:
+        insecureMode: false
+      workers:
+        enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: tls-certs
+            secret:
+              secretName: tls-certs
+              optional: false
+              defaultMode: 256
+        documentIndex: 1
+        template: worker-statefulset.yaml
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: wrapper-key
+            secret:
+              secretName: wrapper-key
+              optional: true
+              defaultMode: 256
+              items:
+                - key: wrapper_key
+                  path: wrapper_key
         documentIndex: 1
         template: worker-statefulset.yaml
 
@@ -548,6 +585,16 @@ tests:
             name: tls-certs
             mountPath: /spanner/tls
             readOnly: true
+        documentIndex: 1
+        template: worker-statefulset.yaml
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: tls-certs
+            secret:
+              secretName: tls-certs
+              optional: true
+              defaultMode: 256
         documentIndex: 1
         template: worker-statefulset.yaml
       - contains:

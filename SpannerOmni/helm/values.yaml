@@ -227,6 +227,7 @@ probes:
 # Security Context configuration for Spanner pod and container.
 securityContext:
   pod:
+    runAsNonRoot: true
     runAsUser: 65534
     runAsGroup: 65534
     seccompProfile:

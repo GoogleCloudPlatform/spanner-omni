@@ -96,6 +96,7 @@ tests:
           value:
             fsGroup: 2000
             fsGroupChangePolicy: OnRootMismatch
+            runAsNonRoot: true
             runAsUser: 65534
             runAsGroup: 65534
             seccompProfile:
@@ -122,4 +123,28 @@ tests:
           content:
             name: tmp-volume
             emptyDir: {}
+        template: prepare-upgrade-job.yaml
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: tls-certs
+            secret:
+              secretName: tls-certs
+              optional: true
+              defaultMode: 256
+        template: prepare-upgrade-job.yaml
+
+  - it: should require tls-certs secret when global.insecureMode is false
+    set:
+      global:
+        insecureMode: false
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: tls-certs
+            secret:
+              secretName: tls-certs
+              optional: false
+              defaultMode: 256
         template: prepare-upgrade-job.yaml

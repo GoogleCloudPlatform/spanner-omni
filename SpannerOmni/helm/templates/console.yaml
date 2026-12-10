@@ -29,6 +29,8 @@ spec:
   replicas: {{ include "spanner-omni.uiReplicas" $ }}
   template:
     metadata:
+      annotations:
+        cluster-autoscaler.kubernetes.io/safe-to-evict-local-volumes: "tmp-volume"
       labels:
         app.kubernetes.io/component: console
         {{- include "spanner-omni.labels" $ | nindent 8 }}
@@ -65,6 +67,13 @@ spec:
       containers:
       - name: spanner-omni-console
         image: {{ include "spanner-omni.uiImage" $ | quote }}
+        securityContext:
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          privileged: false
         {{- if not $.Values.global.insecureMode }}
         args:
         - "--ca-certificate-file=/spanner/tls/ca-api.crt"
@@ -74,6 +83,8 @@ spec:
           value: "spanner.{{ include "spanner-omni.namespace" $ }}"
         - name: SPANNER_PORT
           value: {{ $.Values.deployment.basePort | default 15000 | quote }}
+        - name: HOME
+          value: /tmp
         imagePullPolicy: {{ $.Values.console.image.pullPolicy | default "IfNotPresent" }}
         {{- if $.Values.console.resources }}
         resources:
@@ -86,18 +97,23 @@ spec:
           periodSeconds: 10
         ports:
         - containerPort: {{ include "spanner-omni.consolePort" $ }}
-        {{- if not $.Values.global.insecureMode }}
         volumeMounts:
+        - name: tmp-volume
+          mountPath: /tmp
+        {{- if not $.Values.global.insecureMode }}
         - name: tls-certs
           mountPath: "/spanner/tls"
           readOnly: true
         {{- end }}
-      {{- if not $.Values.global.insecureMode }}
       volumes:
+      - name: tmp-volume
+        emptyDir:
+          sizeLimit: "{{ $.Values.storage.tmp.size }}"
+      {{- if not $.Values.global.insecureMode }}
       - name: tls-certs
         secret:
           secretName: tls-certs
-          optional: true
+          optional: false
           defaultMode: 256
           items:
           - key: ca-api.crt

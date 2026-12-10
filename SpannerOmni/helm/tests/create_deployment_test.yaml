@@ -23,6 +23,15 @@ tests:
           path: metadata.name
           value: spanner-bootstrap-job
         template: create-deployment.yaml
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: tls-certs
+            secret:
+              secretName: tls-certs
+              optional: true
+              defaultMode: 256
+        template: create-deployment.yaml
 
   # `deployment create` starts a server in-process and that server writes the
   # initial sys_root.BoxKeys rows. It wraps them with whatever keyset it finds
@@ -44,6 +53,33 @@ tests:
 
   - it: should project the wrapper key secret in the bootstrap job
     asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: wrapper-key
+            secret:
+              secretName: wrapper-key
+              optional: true
+              defaultMode: 256
+              items:
+                - key: wrapper_key
+                  path: wrapper_key
+        template: create-deployment.yaml
+
+  - it: should require tls-certs while keeping wrapper-key optional when global.insecureMode is false
+    set:
+      global:
+        insecureMode: false
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: tls-certs
+            secret:
+              secretName: tls-certs
+              optional: false
+              defaultMode: 256
+        template: create-deployment.yaml
       - contains:
           path: spec.template.spec.volumes
           content:

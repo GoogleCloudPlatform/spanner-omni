@@ -243,24 +243,55 @@ tests:
           value: 15026
         documentIndex: 0
 
-  - it: should not configure TLS args or volumes when insecureMode is true
+  - it: should configure restricted securityContext and tmp-volume without TLS args or secret when insecureMode is true
     set:
       console:
         enabled: true
       global:
         insecureMode: true
     asserts:
+      - equal:
+          path: spec.template.metadata.annotations["cluster-autoscaler.kubernetes.io/safe-to-evict-local-volumes"]
+          value: "tmp-volume"
+        documentIndex: 0
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+        documentIndex: 0
+      - equal:
+          path: spec.template.spec.containers[0].securityContext
+          value:
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            privileged: false
+        documentIndex: 0
       - isNull:
           path: spec.template.spec.containers[0].args
         documentIndex: 0
-      - isNull:
-          path: spec.template.spec.containers[0].volumeMounts
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HOME
+            value: /tmp
         documentIndex: 0
-      - isNull:
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts
+          value:
+            - name: tmp-volume
+              mountPath: /tmp
+        documentIndex: 0
+      - equal:
           path: spec.template.spec.volumes
+          value:
+            - name: tmp-volume
+              emptyDir:
+                sizeLimit: "512Mi"
         documentIndex: 0
 
-  - it: should configure CA certificate flag and tls-certs volume when insecureMode is false
+  - it: should configure CA certificate flag, tmp-volume, and required tls-certs volume when insecureMode is false
     set:
       console:
         enabled: true
@@ -270,6 +301,10 @@ tests:
       - equal:
           path: spec.template.spec.securityContext.fsGroup
           value: 2000
+        documentIndex: 0
+      - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
         documentIndex: 0
       - equal:
           path: spec.template.spec.containers[0].args
@@ -285,6 +320,8 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].volumeMounts
           value:
+            - name: tmp-volume
+              mountPath: /tmp
             - name: tls-certs
               mountPath: "/spanner/tls"
               readOnly: true
@@ -292,13 +329,33 @@ tests:
       - equal:
           path: spec.template.spec.volumes
           value:
+            - name: tmp-volume
+              emptyDir:
+                sizeLimit: "512Mi"
             - name: tls-certs
               secret:
                 secretName: tls-certs
-                optional: true
+                optional: false
                 defaultMode: 256
                 items:
                   - key: ca-api.crt
                     path: ca-api.crt
+        documentIndex: 0
+
+  - it: should keep console container non-privileged even when securityContext.container.privileged is true
+    set:
+      console:
+        enabled: true
+      securityContext:
+        container:
+          privileged: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.privileged
+          value: false
+        documentIndex: 0
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation
+          value: false
         documentIndex: 0
 

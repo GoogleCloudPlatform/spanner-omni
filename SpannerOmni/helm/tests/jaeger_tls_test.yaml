@@ -105,6 +105,6 @@ tests:
             name: tls-certs
             secret:
               secretName: tls-certs
-              optional: true
+              optional: false
               defaultMode: 256
         template: spanner_statefulset.yaml
