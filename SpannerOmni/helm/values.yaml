@@ -123,6 +123,20 @@ service:
   # Node port to use if service type is NodePort.
   nodePort: 30000
 
+# Service configuration for the Spanner status/metrics endpoint (spanner-debug-console).
+statusService:
+  type: ClusterIP
+  nodePort: null  # Optional node port when type is NodePort.
+  annotations: {}  # Does not inherit platform serviceAnnotations; required for LoadBalancer.
+
+# Default ingress-only NetworkPolicy configuration for Spanner server pods.
+networkPolicy:
+  enabled: true
+  clientCIDRs: []      # Optional CIDRs for client API port (basePort); empty allows all.
+  peerCIDRs: []        # Optional peer CIDRs for internal ports (required for multiCluster).
+  monitoringCIDRs: []  # Optional CIDRs for scraping status port (basePort + 12).
+  extraIngress: []     # Optional additional NetworkPolicyIngressRule entries.
+
 # Storage configuration for Spanner data and logs.
 storage:
   data:

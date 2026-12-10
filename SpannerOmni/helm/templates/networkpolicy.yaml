@@ -1,0 +1,80 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+{{- $networkPolicy := .Values.networkPolicy | default dict }}
+{{- if dig "enabled" true $networkPolicy }}
+{{- $platformValues := include "spanner-omni.PlatformValues" . | fromYaml }}
+{{- $ns := include "spanner-omni.namespace" . }}
+{{- $basePort := int .Values.deployment.basePort }}
+{{- $monNs := (.Values.monitoring | default dict).namespace | default "monitoring" }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: spanner-ingress
+  namespace: {{ $ns }}
+  labels:
+    {{- include "spanner-omni.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "spanner-omni.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: spanner
+  policyTypes: [Ingress]
+  ingress:
+    # Client API traffic.
+    - ports:
+        - { protocol: TCP, port: {{ $basePort }} }
+      {{- with $networkPolicy.clientCIDRs }}
+      from:
+        {{- range . }}
+        - ipBlock: { cidr: {{ . | quote }} }
+        {{- end }}
+      {{- end }}
+    # Internal cluster traffic and TrueTime UDP from Spanner components and peer locations.
+    - ports:
+        - { protocol: TCP, port: {{ add $basePort 1 }}, endPort: {{ add $basePort 31 }} }
+        - { protocol: UDP, port: {{ add $basePort 11 }} }
+      from:
+        - podSelector:
+            matchLabels:
+              {{- include "spanner-omni.selectorLabels" . | nindent 14 }}
+            matchExpressions:
+              - { key: app.kubernetes.io/component, operator: In, values: [spanner, spanner-worker, bootstrap, prepare-upgrade] }
+        {{- if not .Values.deployment.singleServer }}
+        {{- range $loc := $platformValues.locations }}
+        {{- if and $loc.namespace (ne $loc.namespace $ns) }}
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: {{ $loc.namespace | quote }} } }
+          podSelector:
+            matchLabels: { app.kubernetes.io/name: {{ include "spanner-omni.name" $ }} }
+            matchExpressions:
+              - { key: app.kubernetes.io/component, operator: In, values: [spanner, spanner-worker, bootstrap, prepare-upgrade] }
+        {{- end }}
+        {{- end }}
+        {{- end }}
+        {{- range $networkPolicy.peerCIDRs }}
+        - ipBlock: { cidr: {{ . | quote }} }
+        {{- end }}
+    # Prometheus metrics scraping on the status port.
+    - ports:
+        - { protocol: TCP, port: {{ include "spanner-omni.uiPort" . }} }
+      from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: {{ $monNs | quote }} } }
+          podSelector: { matchLabels: { app: prometheus-server } }
+        {{- range $networkPolicy.monitoringCIDRs }}
+        - ipBlock: { cidr: {{ . | quote }} }
+        {{- end }}
+    {{- with $networkPolicy.extraIngress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- end }}

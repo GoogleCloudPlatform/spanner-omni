@@ -93,6 +93,18 @@ If any assertion fails, Helm will immediately abort the installation/upgrade.
 {{- end }}
 {{- end }}
 
+{{/* Validate that multi-cluster deployments with NetworkPolicy enabled allow cross-cluster peer traffic */}}
+{{- $networkPolicy := $.Values.networkPolicy | default dict }}
+{{- if and $.Values.deployment.multiCluster (dig "enabled" true $networkPolicy) (empty $networkPolicy.peerCIDRs) (empty $networkPolicy.extraIngress) }}
+  {{- fail "\n\n[FATAL] deployment.multiCluster is true and networkPolicy.enabled is true, but both 'networkPolicy.peerCIDRs' and 'networkPolicy.extraIngress' are empty! Set 'networkPolicy.peerCIDRs' (and 'networkPolicy.monitoringCIDRs' if scraping metrics across clusters), configure 'networkPolicy.extraIngress', or set 'networkPolicy.enabled=false'.\n" }}
+{{- end }}
+
+{{/* Validate that statusService of type LoadBalancer specifies explicit annotations */}}
+{{- $statusService := $.Values.statusService | default dict }}
+{{- if and (eq ($statusService.type | default "ClusterIP") "LoadBalancer") (empty $statusService.annotations) }}
+  {{- fail "\n\n[FATAL] statusService.type is 'LoadBalancer', but 'statusService.annotations' is empty! Because spanner-debug-console does not inherit platform serviceAnnotations, set explicit 'statusService.annotations' (for example, to request an internal load balancer) or use 'ClusterIP'.\n" }}
+{{- end }}
+
 
 {{/* Validate that both featureFlagsConfigMap and spannerConfig are not provided at the same time */}}
 {{- if and $.Values.deployment.featureFlagsConfigMap $.Values.deployment.spannerConfig }}

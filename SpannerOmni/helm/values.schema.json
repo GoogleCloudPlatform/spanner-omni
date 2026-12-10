@@ -38,6 +38,24 @@
         }
       }
     },
+    "statusService": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["", "ClusterIP", "NodePort", "LoadBalancer"] },
+        "nodePort": { "type": ["integer", "null"], "minimum": 30000, "maximum": 32767 },
+        "annotations": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "networkPolicy": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "clientCIDRs": { "type": "array", "items": { "type": "string" } },
+        "peerCIDRs": { "type": "array", "items": { "type": "string" } },
+        "monitoringCIDRs": { "type": "array", "items": { "type": "string" } },
+        "extraIngress": { "type": "array", "items": { "type": "object" } }
+      }
+    },
     "image": {
       "type": "object",
       "properties": {
@@ -190,7 +208,7 @@
         "basePort": { 
           "type": "integer",
           "minimum": 1024,
-          "maximum": 65523
+          "maximum": 65504
         }
       },
       "required": ["basePort", "enableClientCertificateAuthentication", "enablePasswordAuthentication"]

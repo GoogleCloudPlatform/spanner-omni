@@ -22,13 +22,10 @@ metadata:
   namespace: {{ include "spanner-omni.namespace" . }}
   labels:
     {{- include "spanner-omni.labels" . | nindent 4 }}
+  {{- if $platformValues.serviceAnnotations }}
   annotations:
-    prometheus.io/scrape: "true"
-    prometheus.io/port: "{{ include "spanner-omni.uiPort" . }}"
-    prometheus.io/path: "/metrics"
-    {{- if $platformValues.serviceAnnotations }}
     {{- toYaml $platformValues.serviceAnnotations | nindent 4 }}
-    {{- end }}
+  {{- end }}
 spec:
   {{ $serviceType := $.Values.service.type }}
   {{ if not $serviceType }}
@@ -55,10 +52,37 @@ spec:
     {{- if eq $serviceType "NodePort" }}
     nodePort: {{ $.Values.service.nodePort | default 30000 }}
     {{- end }}
+---
+# Cluster-internal Service for Spanner status and metrics endpoints.
+{{- $statusService := $.Values.statusService | default dict }}
+{{- $statusServiceType := $statusService.type | default "ClusterIP" }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: spanner-debug-console
+  namespace: {{ include "spanner-omni.namespace" . }}
+  labels:
+    {{- include "spanner-omni.labels" . | nindent 4 }}
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "{{ include "spanner-omni.uiPort" . }}"
+    prometheus.io/path: "/metrics"
+    {{- with $statusService.annotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  type: {{ $statusServiceType }}
+  selector:
+    {{- include "spanner-omni.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: spanner
+  ports:
   - name: spanner-ui
     protocol: TCP
     port: {{ include "spanner-omni.uiPort" . }}
     targetPort: {{ include "spanner-omni.uiPort" . }}
+    {{- if and (eq $statusServiceType "NodePort") $statusService.nodePort }}
+    nodePort: {{ $statusService.nodePort }}
+    {{- end }}
 ---
 # Headless service (no LB or proxy) definition. This allows the pods to connect with each other.
 # Pods would resolve with the short dns <pod-name>.pod (ex: span-0.pod)

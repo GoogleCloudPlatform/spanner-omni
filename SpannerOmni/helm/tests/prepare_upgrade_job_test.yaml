@@ -27,6 +27,10 @@ tests:
           path: metadata.name
           value: spanner-prepare-for-upgrade
         template: prepare-upgrade-job.yaml
+      - equal:
+          path: spec.template.metadata.labels["app.kubernetes.io/component"]
+          value: prepare-upgrade
+        template: prepare-upgrade-job.yaml
       - contains:
           path: spec.template.spec.containers[0].args
           content: "--root_server=spanner-a-rt-0.pod.NAMESPACE"

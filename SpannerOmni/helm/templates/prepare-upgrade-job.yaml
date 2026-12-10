@@ -62,6 +62,7 @@ spec:
     metadata:
       labels:
         {{- include "spanner-omni.labels" $ | nindent 8 }}
+        app.kubernetes.io/component: prepare-upgrade
     spec:
       automountServiceAccountToken: false
       {{- if .Values.image.pullSecret }}

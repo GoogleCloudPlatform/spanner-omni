@@ -414,3 +414,42 @@ tests:
     asserts:
       - hasDocuments:
           count: 0
+
+  - it: should fail if multiCluster and networkPolicy.enabled are true without peerCIDRs or extraIngress
+    release: { namespace: ns1 }
+    set:
+      currentLocation: loc1
+      deployment: { multiCluster: true }
+      locations: &multi_loc
+        - { name: loc1, namespace: ns1, zones: [{ name: z1, rootServers: 1 }] }
+        - { name: loc2, namespace: ns2, zones: [{ name: z2, rootServers: 1 }] }
+    asserts:
+      - failedTemplate: { errorPattern: ".*networkPolicy\\.peerCIDRs.*networkPolicy\\.extraIngress.*" }
+
+  - it: should pass if multiCluster is true and networkPolicy.peerCIDRs is configured
+    release: { namespace: ns1 }
+    set: { currentLocation: loc1, deployment: { multiCluster: true }, networkPolicy: { peerCIDRs: [10.20.0.0/16] }, locations: *multi_loc }
+    asserts:
+      - hasDocuments: { count: 0 }
+
+  - it: should pass if multiCluster is true and networkPolicy.extraIngress is configured
+    release: { namespace: ns1 }
+    set: { currentLocation: loc1, deployment: { multiCluster: true }, networkPolicy: { extraIngress: [{ from: [{ ipBlock: { cidr: 10.30.0.0/16 } }] }] }, locations: *multi_loc }
+    asserts:
+      - hasDocuments: { count: 0 }
+
+  - it: should pass if multiCluster is true and networkPolicy.enabled is false
+    release: { namespace: ns1 }
+    set: { currentLocation: loc1, deployment: { multiCluster: true }, networkPolicy: { enabled: false }, locations: *multi_loc }
+    asserts:
+      - hasDocuments: { count: 0 }
+
+  - it: should fail if statusService.type is LoadBalancer without statusService.annotations
+    set: { statusService: { type: LoadBalancer } }
+    asserts:
+      - failedTemplate: { errorPattern: ".*statusService\\.type is 'LoadBalancer'.*statusService\\.annotations.*is empty.*" }
+
+  - it: should pass if statusService.type is LoadBalancer with explicit statusService.annotations
+    set: { statusService: { type: LoadBalancer, annotations: { networking.gke.io/load-balancer-type: "Internal" } } }
+    asserts:
+      - hasDocuments: { count: 0 }

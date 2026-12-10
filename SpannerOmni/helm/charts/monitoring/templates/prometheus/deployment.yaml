@@ -28,6 +28,8 @@ spec:
       app: prometheus-server
   template:
     metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/prometheus/config.yaml") . | sha256sum }}
       labels:
         app: prometheus-server
     spec:
