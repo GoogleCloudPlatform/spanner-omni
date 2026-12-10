@@ -1,0 +1,188 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+suite: Bootstrap Job Upgrade Guard Tests
+templates:
+  - validations.yaml
+
+# lookup only sees objects in a live cluster, so these tests use a fake one.
+# Numeric status fields use floats (0.0/1.0) because helm-unittest's fake
+# unstructured.Unstructured DeepCopy rejects Go int values (JSON numbers are float64).
+tests:
+  - it: should fail upgrade when spanner-bootstrap-job has nil status and no ready server
+    release:
+      namespace: spanner-ns
+      upgrade: true
+    kubernetesProvider:
+      scheme: &scheme
+        "batch/v1/Job":
+          gvr: {group: "batch", version: "v1", resource: "jobs"}
+          namespaced: true
+        "apps/v1/StatefulSet":
+          gvr: {group: "apps", version: "v1", resource: "statefulsets"}
+          namespaced: true
+      objects:
+        - kind: Job
+          apiVersion: batch/v1
+          metadata: {name: spanner-bootstrap-job, namespace: spanner-ns}
+    asserts:
+      - failedTemplate:
+          errorPattern: "Cannot upgrade while 'spanner-bootstrap-job' in namespace 'spanner-ns' has not succeeded"
+
+  - it: should fail upgrade when spanner-bootstrap-job is active and server readyReplicas is 0
+    release:
+      namespace: spanner-ns
+      upgrade: true
+    kubernetesProvider:
+      scheme: *scheme
+      objects:
+        - kind: Job
+          apiVersion: batch/v1
+          metadata: {name: spanner-bootstrap-job, namespace: spanner-ns}
+          status: {active: 1.0}
+        - kind: StatefulSet
+          apiVersion: apps/v1
+          metadata: {name: spanner-a, namespace: spanner-ns}
+          status: {readyReplicas: 0.0}
+    asserts:
+      - failedTemplate:
+          errorPattern: "Cannot upgrade while 'spanner-bootstrap-job' in namespace 'spanner-ns' has not succeeded"
+
+  - it: should fail upgrade when spanner-bootstrap-job has failed and no server is ready
+    release:
+      namespace: spanner-ns
+      upgrade: true
+    kubernetesProvider:
+      scheme: *scheme
+      objects:
+        - kind: Job
+          apiVersion: batch/v1
+          metadata: {name: spanner-bootstrap-job, namespace: spanner-ns}
+          status: {failed: 1.0}
+        - kind: StatefulSet
+          apiVersion: apps/v1
+          metadata: {name: spanner-a, namespace: spanner-ns}
+          status: {readyReplicas: 0.0}
+    asserts:
+      - failedTemplate:
+          errorPattern: "Cannot upgrade while 'spanner-bootstrap-job' in namespace 'spanner-ns' has not succeeded"
+
+  - it: should allow upgrade when spanner-bootstrap-job is incomplete but a server StatefulSet is already ready (rollback recovery)
+    release:
+      namespace: spanner-ns
+      upgrade: true
+    kubernetesProvider:
+      scheme: *scheme
+      objects:
+        - kind: Job
+          apiVersion: batch/v1
+          metadata: {name: spanner-bootstrap-job, namespace: spanner-ns}
+          status: {failed: 1.0}
+        - kind: StatefulSet
+          apiVersion: apps/v1
+          metadata: {name: spanner-a, namespace: spanner-ns}
+          status: {readyReplicas: 1.0}
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should allow upgrade when spanner-bootstrap-job has succeeded
+    release:
+      namespace: spanner-ns
+      upgrade: true
+    kubernetesProvider:
+      scheme: *scheme
+      objects:
+        - kind: Job
+          apiVersion: batch/v1
+          metadata: {name: spanner-bootstrap-job, namespace: spanner-ns}
+          status: {succeeded: 1.0}
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should allow upgrade when spanner-bootstrap-job is absent from the cluster
+    release:
+      namespace: spanner-ns
+      upgrade: true
+    kubernetesProvider:
+      scheme: *scheme
+      objects: []
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should skip bootstrap guard on non-last location in multi-location config
+    release:
+      namespace: ns1
+      upgrade: true
+    set:
+      currentLocation: loc1
+      locations:
+        - name: loc1
+          namespace: ns1
+          zones:
+            - name: z1
+              shortName: a
+              rootServers: 1
+        - name: loc2
+          namespace: ns2
+          zones:
+            - name: z2
+              shortName: b
+              rootServers: 1
+    kubernetesProvider:
+      scheme: *scheme
+      objects:
+        - kind: Job
+          apiVersion: batch/v1
+          metadata: {name: spanner-bootstrap-job, namespace: ns1}
+          status: {active: 1.0}
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should skip bootstrap guard in singleServer mode
+    release:
+      namespace: spanner-ns
+      upgrade: true
+    set:
+      deployment:
+        singleServer: true
+    kubernetesProvider:
+      scheme: *scheme
+      objects:
+        - kind: Job
+          apiVersion: batch/v1
+          metadata: {name: spanner-bootstrap-job, namespace: spanner-ns}
+          status: {active: 1.0}
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should skip bootstrap guard on initial install
+    release:
+      namespace: spanner-ns
+      upgrade: false
+    kubernetesProvider:
+      scheme: *scheme
+      objects:
+        - kind: Job
+          apiVersion: batch/v1
+          metadata: {name: spanner-bootstrap-job, namespace: spanner-ns}
+          status: {active: 1.0}
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: should skip bootstrap guard during offline rendering (helm template)
+    release:
+      namespace: spanner-ns
+      upgrade: true
+    asserts:
+      - notFailedTemplate: {}

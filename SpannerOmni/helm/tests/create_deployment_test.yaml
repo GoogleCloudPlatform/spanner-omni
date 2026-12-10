@@ -33,6 +33,16 @@ tests:
               defaultMode: 256
         template: create-deployment.yaml
 
+  - it: should not set helm.sh/resource-policy keep annotation on the bootstrap job
+    asserts:
+      - notExists:
+          path: metadata.annotations["helm.sh/resource-policy"]
+        template: create-deployment.yaml
+      - equal:
+          path: metadata.annotations["app.kubernetes.io/component"]
+          value: bootstrap
+        template: create-deployment.yaml
+
   # `deployment create` starts a server in-process and that server writes the
   # initial sys_root.BoxKeys rows. It wraps them with whatever keyset it finds
   # at /spanner/kms/wrapper_key, and silently falls back to a built-in insecure

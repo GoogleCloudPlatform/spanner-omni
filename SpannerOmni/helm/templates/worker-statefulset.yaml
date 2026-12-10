@@ -42,6 +42,11 @@ metadata:
 spec:
   serviceName: worker-pod
   replicas: {{ .Values.workers.replicas | default 1 }}
+  persistentVolumeClaimRetentionPolicy:
+    # Workers hold ephemeral scratch data only; delete PVCs on StatefulSet deletion or scale-down
+    # (Kubernetes retains PVCs across pod crashes, evictions, node drains, and rolling restarts).
+    whenDeleted: Delete
+    whenScaled: Delete
   selector:
     matchLabels:
       {{- include "spanner-omni.selectorLabels" . | nindent 6 }}

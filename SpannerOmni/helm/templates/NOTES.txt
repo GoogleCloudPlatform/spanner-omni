@@ -32,3 +32,10 @@ For Spanner Omni to send traces to it (in secure and insecure mode alike), make 
   3. The Spanner Omni servers were restarted after `ca-otlp.crt` was added, for example:
        kubectl rollout restart statefulset -n {{ include "spanner-omni.namespace" . }} -l app.kubernetes.io/instance={{ $.Release.Name }}
 {{- end }}
+{{- $pvcWhenDeleted := dig "pvcRetentionPolicy" "whenDeleted" "Retain" ($.Values.storage | default dict) | default "Retain" }}
+{{- if eq $pvcWhenDeleted "Delete" }}
+
+[WARNING] storage.pvcRetentionPolicy.whenDeleted is set to "Delete".
+Database data and log PVCs will be permanently deleted if a StatefulSet is removed during
+`helm uninstall` or a topology-changing `helm upgrade` (e.g., changing zone shortNames or root server layout).
+{{- end }}
