@@ -27,11 +27,11 @@ tests:
           pattern: "scheme: https"
       - matchRegex:
           path: data["prometheus.yml"]
-          pattern: 'url: "https://spanner-status\..*\.svc\.cluster\.local:15012/metrics/targets"'
+          pattern: 'url: "https://spanner-debug-console\..*\.svc\.cluster\.local:15012/metrics/targets"'
       - matchRegex:
           path: data["prometheus.yml"]
-          pattern: 'url: "https://spanner-status\..*\.svc\.cluster\.local:15012/metrics/targets/workers"'
-      - matchRegex: { path: 'data["prometheus.yml"]', pattern: "replacement: 'spanner-status\\..*\\.svc\\.cluster\\.local:\\$\\{1\\}'" }
+          pattern: 'url: "https://spanner-debug-console\..*\.svc\.cluster\.local:15012/metrics/targets/workers"'
+      - matchRegex: { path: 'data["prometheus.yml"]', pattern: "replacement: 'spanner-debug-console\\..*\\.svc\\.cluster\\.local:\\$\\{1\\}'" }
       - notMatchRegex: { path: 'data["prometheus.yml"]', pattern: 'spanner\..*\.svc\.cluster\.local' }
       - matchRegex:
           path: data["prometheus.yml"]
@@ -56,11 +56,11 @@ tests:
           pattern: "scheme: http"
       - matchRegex:
           path: data["prometheus.yml"]
-          pattern: 'url: "http://spanner-status\..*\.svc\.cluster\.local:15012/metrics/targets"'
+          pattern: 'url: "http://spanner-debug-console\..*\.svc\.cluster\.local:15012/metrics/targets"'
       - matchRegex:
           path: data["prometheus.yml"]
-          pattern: 'url: "http://spanner-status\..*\.svc\.cluster\.local:15012/metrics/targets/workers"'
-      - matchRegex: { path: 'data["prometheus.yml"]', pattern: "replacement: 'spanner-status\\..*\\.svc\\.cluster\\.local:\\$\\{1\\}'" }
+          pattern: 'url: "http://spanner-debug-console\..*\.svc\.cluster\.local:15012/metrics/targets/workers"'
+      - matchRegex: { path: 'data["prometheus.yml"]', pattern: "replacement: 'spanner-debug-console\\..*\\.svc\\.cluster\\.local:\\$\\{1\\}'" }
       - notMatchRegex: { path: 'data["prometheus.yml"]', pattern: 'spanner\..*\.svc\.cluster\.local' }
       - matchRegex:
           path: data["prometheus.yml"]

@@ -102,7 +102,7 @@ If any assertion fails, Helm will immediately abort the installation/upgrade.
 {{/* Validate that statusService of type LoadBalancer specifies explicit annotations */}}
 {{- $statusService := $.Values.statusService | default dict }}
 {{- if and (eq ($statusService.type | default "ClusterIP") "LoadBalancer") (empty $statusService.annotations) }}
-  {{- fail "\n\n[FATAL] statusService.type is 'LoadBalancer', but 'statusService.annotations' is empty! Because spanner-status does not inherit platform serviceAnnotations, set explicit 'statusService.annotations' (for example, to request an internal load balancer) or use 'ClusterIP'.\n" }}
+  {{- fail "\n\n[FATAL] statusService.type is 'LoadBalancer', but 'statusService.annotations' is empty! Because spanner-debug-console does not inherit platform serviceAnnotations, set explicit 'statusService.annotations' (for example, to request an internal load balancer) or use 'ClusterIP'.\n" }}
 {{- end }}
 
 

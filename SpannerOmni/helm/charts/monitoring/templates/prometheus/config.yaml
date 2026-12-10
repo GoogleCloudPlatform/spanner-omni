@@ -32,7 +32,7 @@ data:
           insecure_skip_verify: true
         {{- end }}
         http_sd_configs:
-          - url: "{{ if eq $.Values.global.insecureMode false }}https{{ else }}http{{ end }}://spanner-status.{{ $.Release.Namespace }}.svc.cluster.local:15012/metrics/targets"
+          - url: "{{ if eq $.Values.global.insecureMode false }}https{{ else }}http{{ end }}://spanner-debug-console.{{ $.Release.Namespace }}.svc.cluster.local:15012/metrics/targets"
             {{- if eq $.Values.global.insecureMode false }}
             tls_config:
               insecure_skip_verify: true
@@ -42,7 +42,7 @@ data:
          - source_labels: [__address__]
            regex: 'localhost:(.*)'
            target_label: __address__
-           replacement: 'spanner-status.{{ $.Release.Namespace }}.svc.cluster.local:${1}'
+           replacement: 'spanner-debug-console.{{ $.Release.Namespace }}.svc.cluster.local:${1}'
            action: replace
         metric_relabel_configs:
          - regex: 'instance'
@@ -56,7 +56,7 @@ data:
           insecure_skip_verify: true
         {{- end }}
         http_sd_configs:
-          - url: "{{ if eq $.Values.global.insecureMode false }}https{{ else }}http{{ end }}://spanner-status.{{ $.Release.Namespace }}.svc.cluster.local:15012/metrics/targets/workers"
+          - url: "{{ if eq $.Values.global.insecureMode false }}https{{ else }}http{{ end }}://spanner-debug-console.{{ $.Release.Namespace }}.svc.cluster.local:15012/metrics/targets/workers"
             {{- if eq $.Values.global.insecureMode false }}
             tls_config:
               insecure_skip_verify: true
@@ -66,7 +66,7 @@ data:
          - source_labels: [__address__]
            regex: 'localhost:(.*)'
            target_label: __address__
-           replacement: 'spanner-status.{{ $.Release.Namespace }}.svc.cluster.local:${1}'
+           replacement: 'spanner-debug-console.{{ $.Release.Namespace }}.svc.cluster.local:${1}'
            action: replace
         metric_relabel_configs:
          - regex: 'instance'
