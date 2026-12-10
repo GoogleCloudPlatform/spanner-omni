@@ -225,6 +225,42 @@ tests:
             mountPath: /spanner/tls
             readOnly: true
         template: spanner_statefulset.yaml
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: tls-certs
+            secret:
+              secretName: tls-certs
+              optional: true
+              defaultMode: 256
+        template: spanner_statefulset.yaml
+
+  - it: should require tls-certs while keeping wrapper-key optional when global.insecureMode is false
+    set:
+      global:
+        insecureMode: false
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: tls-certs
+            secret:
+              secretName: tls-certs
+              optional: false
+              defaultMode: 256
+        template: spanner_statefulset.yaml
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: wrapper-key
+            secret:
+              secretName: wrapper-key
+              optional: true
+              defaultMode: 256
+              items:
+                - key: wrapper_key
+                  path: wrapper_key
+        template: spanner_statefulset.yaml
 
   - it: should mount the wrapper-key secret at /spanner/kms
     asserts:
@@ -443,6 +479,10 @@ tests:
           runAsGroup: 1000
     asserts:
       - equal:
+          path: spec.template.spec.securityContext.runAsNonRoot
+          value: true
+        template: spanner_statefulset.yaml
+      - equal:
           path: spec.template.spec.securityContext.runAsUser
           value: 1000
         template: spanner_statefulset.yaml
@@ -614,6 +654,10 @@ tests:
       - equal:
           path: spec.template.spec.initContainers[0].securityContext.runAsUser
           value: 0
+        template: spanner_statefulset.yaml
+      - equal:
+          path: spec.template.spec.initContainers[0].securityContext.runAsNonRoot
+          value: false
         template: spanner_statefulset.yaml
       - equal:
           path: spec.template.spec.initContainers[0].securityContext.privileged

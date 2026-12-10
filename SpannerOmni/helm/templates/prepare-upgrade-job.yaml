@@ -112,7 +112,7 @@ spec:
         - name: tls-certs
           secret:
             secretName: tls-certs
-            optional: true
+            optional: {{ $.Values.global.insecureMode }}
             defaultMode: 256
         - name: spanner-data
           emptyDir: {}

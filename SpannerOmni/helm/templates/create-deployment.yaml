@@ -128,7 +128,7 @@ spec:
         - name: tls-certs
           secret:
             secretName: tls-certs
-            optional: true
+            optional: {{ $.Values.global.insecureMode }}
             defaultMode: 256
         # Wrapper keyset (KEK) that encrypts internal keys (such as token
         # encryption and signing keys) in the system catalog. `deployment create`

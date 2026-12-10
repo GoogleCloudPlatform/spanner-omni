@@ -61,6 +61,7 @@ extraInitContainers:
     command: ['chmod', '644', '/dev/vmclock0']
     securityContext:
       runAsUser: 0
+      runAsNonRoot: false
       privileged: true
     volumeMounts:
       - name: vmclock
