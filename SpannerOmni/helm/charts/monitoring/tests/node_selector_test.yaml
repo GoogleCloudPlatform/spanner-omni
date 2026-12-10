@@ -14,6 +14,7 @@
 
 suite: Monitoring Node Placement Tests
 templates:
+  - templates/prometheus/config.yaml
   - templates/prometheus/deployment.yaml
   - templates/grafana/grafana.yaml
   - templates/jaeger/deployment.yaml
@@ -33,6 +34,10 @@ tests:
         template: templates/prometheus/deployment.yaml
       - isNull:
           path: spec.template.spec.affinity
+        template: templates/prometheus/deployment.yaml
+      - matchRegex:
+          path: spec.template.metadata.annotations["checksum/config"]
+          pattern: "^[0-9a-f]{64}$"
         template: templates/prometheus/deployment.yaml
       - isNull:
           path: spec.template.spec.nodeSelector

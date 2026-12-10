@@ -14,6 +14,7 @@
 
 suite: Monitoring Platform Precedence Tests
 templates:
+  - templates/prometheus/config.yaml
   - templates/prometheus/deployment.yaml
 
 tests:
@@ -24,6 +25,7 @@ tests:
     asserts:
       - isNull:
           path: spec.volumeClaimTemplates[0].spec.storageClassName
+        template: templates/prometheus/deployment.yaml
 
   - it: should use platform storage class when platform is set
     set:
@@ -34,6 +36,7 @@ tests:
       - equal:
           path: spec.volumeClaimTemplates[0].spec.storageClassName
           value: premium-rwo
+        template: templates/prometheus/deployment.yaml
 
   - it: should use argument value when no platform is set
     set:
@@ -44,6 +47,7 @@ tests:
       - equal:
           path: spec.volumeClaimTemplates[0].spec.storageClassName
           value: custom-storage
+        template: templates/prometheus/deployment.yaml
 
   - it: should use argument value even when platform is set (precedence)
     set:
@@ -55,3 +59,4 @@ tests:
       - equal:
           path: spec.volumeClaimTemplates[0].spec.storageClassName
           value: custom-storage
+        template: templates/prometheus/deployment.yaml

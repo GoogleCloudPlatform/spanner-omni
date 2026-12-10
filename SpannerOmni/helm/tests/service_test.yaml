@@ -48,3 +48,38 @@ tests:
           path: spec.externalTrafficPolicy
         documentIndex: 0
         template: services.yaml
+
+  - it: should expose only the client port on Service/spanner and omit empty annotations
+    asserts:
+      - { documentIndex: 0, equal: { path: metadata.name, value: spanner } }
+      - { documentIndex: 0, isNull: { path: metadata.annotations } }
+      - { documentIndex: 0, equal: { path: spec.ports, value: [{ name: spanner, protocol: TCP, port: 15000, targetPort: 15000 }] } }
+
+  - it: should isolate ClusterIP Service/spanner-status from platform serviceAnnotations
+    set: { global: { platform: gke } }
+    asserts:
+      - documentIndex: 0
+        equal:
+          path: metadata.annotations
+          value: { networking.gke.io/load-balancer-type: "Internal", networking.gke.io/internal-load-balancer-allow-global-access: "true" }
+      - { documentIndex: 0, lengthEqual: { path: spec.ports, count: 1 } }
+      - { documentIndex: 1, equal: { path: metadata.name, value: spanner-status } }
+      - { documentIndex: 1, equal: { path: spec.type, value: ClusterIP } }
+      - { documentIndex: 1, isNull: { path: spec.externalTrafficPolicy } }
+      - { documentIndex: 1, equal: { path: 'spec.selector["app.kubernetes.io/component"]', value: spanner } }
+      - { documentIndex: 1, equal: { path: spec.ports, value: [{ name: spanner-ui, protocol: TCP, port: 15012, targetPort: 15012 }] } }
+      - { documentIndex: 1, equal: { path: metadata.annotations, value: { prometheus.io/scrape: "true", prometheus.io/port: "15012", prometheus.io/path: "/metrics" } } }
+      - { documentIndex: 2, equal: { path: metadata.name, value: pod } }
+
+  - it: should support custom basePort and NodePort on Service/spanner-status
+    set: { deployment: { basePort: 20000 }, statusService: { type: NodePort, nodePort: 30012 } }
+    asserts:
+      - { documentIndex: 1, equal: { path: spec.type, value: NodePort } }
+      - { documentIndex: 1, equal: { path: 'metadata.annotations["prometheus.io/port"]', value: "20012" } }
+      - { documentIndex: 1, equal: { path: spec.ports, value: [{ name: spanner-ui, protocol: TCP, port: 20012, targetPort: 20012, nodePort: 30012 }] } }
+
+  - it: should support LoadBalancer with explicit annotations on Service/spanner-status
+    set: { statusService: { type: LoadBalancer, annotations: { networking.gke.io/load-balancer-type: "Internal" } } }
+    asserts:
+      - { documentIndex: 1, equal: { path: spec.type, value: LoadBalancer } }
+      - { documentIndex: 1, equal: { path: 'metadata.annotations["networking.gke.io/load-balancer-type"]', value: "Internal" } }
