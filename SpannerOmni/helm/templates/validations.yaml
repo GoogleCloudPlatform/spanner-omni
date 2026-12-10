@@ -127,6 +127,15 @@ If any assertion fails, Helm will immediately abort the installation/upgrade.
   {{- fail "\n\n[FATAL] 'licenseSecret' cannot be set to 'spanner-license-key', which is reserved for the Helm-managed 'licenseKey' Secret. Create an externally managed Secret with a distinct name (for example, 'spanner-license-2027').\n" }}
 {{- end }}
 
+{{/* Validate externalStorage.credentialsSecret configuration */}}
+{{- $externalStorageCredsSecret := trim (dig "credentialsSecret" "" ($.Values.externalStorage | default dict)) }}
+{{- if and (dig "credentialsSecret" "" ($.Values.externalStorage | default dict)) (empty $externalStorageCredsSecret) }}
+  {{- fail "\n\n[FATAL] 'externalStorage.credentialsSecret' must not be whitespace-only when set. Provide a pre-created Secret name or omit 'externalStorage.credentialsSecret'.\n" }}
+{{- end }}
+{{- if and $externalStorageCredsSecret (include "spanner-omni.hasCustomCredsMount" $) }}
+  {{- fail "\n\n[FATAL] 'externalStorage.credentialsSecret' cannot be set when 'extraVolumeMounts' already mounts '/spanner/creds' or a path under it. Remove the custom '/spanner/creds' entry from 'extraVolumeMounts' or unset 'externalStorage.credentialsSecret'.\n" }}
+{{- end }}
+
 {{/* Validate that an admin password secret is provided when creating a deployment in secure mode */}}
 {{- if and $.Release.IsInstall (not $.Values.global.insecureMode) }}
 {{- if empty $.Values.deployment.adminPasswordSecret }}
