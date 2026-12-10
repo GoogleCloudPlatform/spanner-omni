@@ -32,8 +32,6 @@ metadata:
   labels:
     {{- include "spanner-omni.labels" $ | nindent 4 }}
   annotations:
-    # This annotation ensures that the job is not deleted when the release is upgraded or uninstalled.
-    "helm.sh/resource-policy": keep
     app.kubernetes.io/component: bootstrap
 spec:
   backoffLimit: 100

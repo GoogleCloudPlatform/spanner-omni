@@ -172,3 +172,37 @@ returns objects against a live cluster (not for `helm template` or
     {{- end }}
   {{- end }}
 {{- end }}
+
+{{- /*
+Guard upgrades against deleting an incomplete spanner-bootstrap-job on the last
+location (where create-deployment.yaml creates it). Because lookup only returns
+objects against a live cluster, offline `helm template` and `--dry-run=client`
+skip this check. If any server StatefulSet already has readyReplicas > 0 (for
+example, after `helm rollback <release> 1` resurrects the install Job against a
+live cluster), bypass the block so the upgrade can prune the resurrected Job.
+*/}}
+{{- if and (not $.Release.IsInstall) (not $.Values.deployment.singleServer) (gt (len $platformValues.locations) 0) }}
+  {{- $lastLocIndex := sub (len $platformValues.locations) 1 }}
+  {{- $lastLocName := (index $platformValues.locations $lastLocIndex).name }}
+  {{- $currentLocName := (include "spanner-omni.currentLocation" $ | fromYaml).name }}
+  {{- if eq $currentLocName $lastLocName }}
+    {{- $ns := include "spanner-omni.namespace" $ }}
+    {{- $bootstrapJob := lookup "batch/v1" "Job" $ns "spanner-bootstrap-job" }}
+    {{- if $bootstrapJob }}
+      {{- $succeeded := int (($bootstrapJob.status | default dict).succeeded | default 0) }}
+      {{- if lt $succeeded 1 }}
+        {{- $anyServerReady := false }}
+        {{- $statefulSets := include "spanner-omni.statefulSets" $ | fromYamlArray }}
+        {{- range $ss := $statefulSets }}
+          {{- $liveSts := lookup "apps/v1" "StatefulSet" $ns $ss.name }}
+          {{- if and $liveSts (gt (int (($liveSts.status | default dict).readyReplicas | default 0)) 0) }}
+            {{- $anyServerReady = true }}
+          {{- end }}
+        {{- end }}
+        {{- if not $anyServerReady }}
+          {{- fail (printf "\n\n[FATAL] Cannot upgrade while 'spanner-bootstrap-job' in namespace '%s' has not succeeded. Wait for initial bootstrap to complete (kubectl get job spanner-bootstrap-job -n %s), uninstall and reinstall if bootstrap failed, or run 'kubectl delete job spanner-bootstrap-job -n %s' if the deployment was bootstrapped manually.\n" $ns $ns $ns) }}
+        {{- end }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}

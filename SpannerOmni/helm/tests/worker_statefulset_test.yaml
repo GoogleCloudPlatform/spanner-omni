@@ -114,6 +114,16 @@ tests:
         documentIndex: 1
         template: worker-statefulset.yaml
       - equal:
+          path: spec.persistentVolumeClaimRetentionPolicy.whenDeleted
+          value: Delete
+        documentIndex: 1
+        template: worker-statefulset.yaml
+      - equal:
+          path: spec.persistentVolumeClaimRetentionPolicy.whenScaled
+          value: Delete
+        documentIndex: 1
+        template: worker-statefulset.yaml
+      - equal:
           path: spec.template.metadata.annotations["cluster-autoscaler.kubernetes.io/safe-to-evict-local-volumes"]
           value: "tmp-volume"
         documentIndex: 1

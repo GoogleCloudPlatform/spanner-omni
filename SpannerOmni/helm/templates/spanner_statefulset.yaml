@@ -58,8 +58,8 @@ spec:
       partition: {{ $ss.replicas }}
       {{- end }}
   persistentVolumeClaimRetentionPolicy:
-    # We want to retain so that disk are retained to handle accidental deletion or scale down.
-    whenDeleted: Retain
+    # Default to Retain to protect database disks on StatefulSet deletion; scale-down always retains PVCs.
+    whenDeleted: {{ dig "pvcRetentionPolicy" "whenDeleted" "Retain" ($.Values.storage | default dict) | default "Retain" }}
     whenScaled: Retain
   template:
     metadata:

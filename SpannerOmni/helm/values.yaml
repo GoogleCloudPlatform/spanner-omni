@@ -134,6 +134,15 @@ storage:
   tmp:
     # Size of the temp volume limit. Default to 5Gi for each pod
     size: "512Mi"
+  pvcRetentionPolicy:
+    # Controls whether server data/logs PVCs are retained or deleted when a server StatefulSet is
+    # deleted. Defaults to "Retain" to protect database data.
+    # WARNING: Setting this to "Delete" permanently deletes database PVCs not only on
+    # `helm uninstall`, but also on any `helm upgrade` that removes a StatefulSet (for example,
+    # changing replicasPerZone == rootServersPerZone, changing a zone shortName, or omitting
+    # `-f values.yaml`). Use "Delete" only for ephemeral/eval environments. Scale-down PVC
+    # retention (`whenScaled`) always remains "Retain".
+    whenDeleted: Retain
 
 # Skip prepare upgrade job. DO NOT SKIP THIS for multi-server deployments. Spanner depends on
 # the metadata upgrade before the binary is updated.

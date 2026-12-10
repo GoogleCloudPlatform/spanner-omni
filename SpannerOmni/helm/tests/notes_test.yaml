@@ -75,3 +75,19 @@ tests:
     asserts:
       - notMatchRegexRaw:
           pattern: "\\[NOTE\\]"
+
+  - it: should emit a warning when storage.pvcRetentionPolicy.whenDeleted is Delete
+    set:
+      storage:
+        pvcRetentionPolicy:
+          whenDeleted: Delete
+    asserts:
+      - matchRegexRaw:
+          pattern: "\\[WARNING\\] storage\\.pvcRetentionPolicy\\.whenDeleted is set to \"Delete\"\\."
+      - matchRegexRaw:
+          pattern: "permanently deleted if a StatefulSet is removed"
+
+  - it: should not emit PVC deletion warning by default
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "\\[WARNING\\]"

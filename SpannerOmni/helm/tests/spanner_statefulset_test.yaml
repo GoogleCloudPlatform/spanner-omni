@@ -292,6 +292,29 @@ tests:
       - isNull:
           path: spec.volumeClaimTemplates[1].spec.storageClassName
         template: spanner_statefulset.yaml
+      - equal:
+          path: spec.persistentVolumeClaimRetentionPolicy.whenDeleted
+          value: Retain
+        template: spanner_statefulset.yaml
+      - equal:
+          path: spec.persistentVolumeClaimRetentionPolicy.whenScaled
+          value: Retain
+        template: spanner_statefulset.yaml
+
+  - it: should allow overriding pvcRetentionPolicy.whenDeleted to Delete while keeping whenScaled Retain
+    set:
+      storage:
+        pvcRetentionPolicy:
+          whenDeleted: Delete
+    asserts:
+      - equal:
+          path: spec.persistentVolumeClaimRetentionPolicy.whenDeleted
+          value: Delete
+        template: spanner_statefulset.yaml
+      - equal:
+          path: spec.persistentVolumeClaimRetentionPolicy.whenScaled
+          value: Retain
+        template: spanner_statefulset.yaml
 
   - it: should use platform storage class when platform is set
     set:

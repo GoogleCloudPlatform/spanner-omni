@@ -132,6 +132,16 @@
             "className": { "type": "string" },
             "size": { "type": "string" }
           }
+        },
+        "pvcRetentionPolicy": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "whenDeleted": {
+              "type": "string",
+              "enum": ["Retain", "Delete"]
+            }
+          }
         }
       }
     },
