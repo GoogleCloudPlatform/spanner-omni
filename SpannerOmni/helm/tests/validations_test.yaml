@@ -497,3 +497,20 @@ tests:
     asserts:
       - hasDocuments:
           count: 0
+
+  - it: should fail if placement.failureDomainTopologyKey is whitespace-only
+    set:
+      placement:
+        failureDomainTopologyKey: "   "
+    asserts:
+      - failedTemplate:
+          errorPattern: ".*'placement\\.failureDomainTopologyKey' must be a non-empty Kubernetes node label key.*"
+
+  - it: should fail if resolved placement.failureDomainAssignment is invalid
+    set:
+      defaults:
+        placement:
+          failureDomainAssignment: "invalid"
+    asserts:
+      - failedTemplate:
+          errorPattern: ".*'placement\\.failureDomainAssignment' must be 'static' or 'dynamic'.*"

@@ -136,6 +136,16 @@ If any assertion fails, Helm will immediately abort the installation/upgrade.
   {{- fail "\n\n[FATAL] 'externalStorage.credentialsSecret' cannot be set when 'extraVolumeMounts' already mounts '/spanner/creds' or a path under it. Remove the custom '/spanner/creds' entry from 'extraVolumeMounts' or unset 'externalStorage.credentialsSecret'.\n" }}
 {{- end }}
 
+{{/* Validate placement configuration */}}
+{{- $placement := $platformValues.placement | default dict }}
+{{- $failureDomainKey := $placement.failureDomainTopologyKey | default "" }}
+{{- if or (empty (trim $failureDomainKey)) (ne $failureDomainKey (trim $failureDomainKey)) }}
+  {{- fail "\n\n[FATAL] 'placement.failureDomainTopologyKey' must be a non-empty Kubernetes node label key without leading or trailing whitespace (for example, 'topology.kubernetes.io/zone', 'topology.kubernetes.io/rack', or 'kubernetes.io/hostname').\n" }}
+{{- end }}
+{{- if not (has $placement.failureDomainAssignment (list "static" "dynamic")) }}
+  {{- fail (printf "\n\n[FATAL] 'placement.failureDomainAssignment' must be 'static' or 'dynamic', got '%v'.\n" $placement.failureDomainAssignment) }}
+{{- end }}
+
 {{/* Validate that an admin password secret is provided when creating a deployment in secure mode */}}
 {{- if and $.Release.IsInstall (not $.Values.global.insecureMode) }}
 {{- if empty $.Values.deployment.adminPasswordSecret }}

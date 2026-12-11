@@ -117,12 +117,26 @@ then platform values are merged with .Values if no platform, default values are 
 {{- end -}}
 {{- $result := dict -}}
 {{- range $key := keys (.Values.defaults | default dict) -}}
-  {{- if hasKey $.Values $key -}}
+  {{- $defaultVal := get $.Values.defaults $key -}}
+  {{- if and (kindIs "map" $defaultVal) (gt (len $defaultVal) 0) -}}
+    {{- $merged := deepCopy $defaultVal -}}
+    {{- if and (hasKey $platformValues $key) (kindIs "map" (get $platformValues $key)) -}}
+      {{- range $k, $v := get $platformValues $key -}}
+        {{- $_ := set $merged $k $v -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and (hasKey $.Values $key) (kindIs "map" (get $.Values $key)) -}}
+      {{- range $k, $v := get $.Values $key -}}
+        {{- $_ := set $merged $k $v -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $_ := set $result $key $merged -}}
+  {{- else if hasKey $.Values $key -}}
     {{- $_ := set $result $key (get $.Values $key) -}}
   {{- else if hasKey $platformValues $key -}}
     {{- $_ := set $result $key (get $platformValues $key) -}}
   {{- else -}}
-    {{- $_ := set $result $key (get $.Values.defaults $key) -}}
+    {{- $_ := set $result $key $defaultVal -}}
   {{- end -}}
 {{- end -}}
 {{- toYaml $result -}}

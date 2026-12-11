@@ -1464,4 +1464,203 @@ tests:
               defaultMode: 256
         template: spanner_statefulset.yaml
 
+  - it: should use dynamic cross-zone affinity without zone nodeSelector or onePodPerNode when configured
+    set:
+      placement:
+        failureDomainTopologyKey: "kubernetes.io/hostname"
+        failureDomainAssignment: "dynamic"
+        onePodPerNode: false
+      locations:
+        - name: "us"
+          zones:
+            - name: "fd-a"
+              shortName: "a"
+              replicas: 5
+              rootServers: 3
+            - name: "fd-b"
+              shortName: "b"
+              replicas: 5
+              rootServers: 3
+            - name: "fd-c"
+              shortName: "c"
+              replicas: 5
+              rootServers: 3
+    asserts:
+      - notExists:
+          path: spec.template.spec.nodeSelector
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+      - notExists:
+          path: spec.template.spec.nodeSelector
+        documentIndex: 1
+        template: spanner_statefulset.yaml
+      - lengthEqual:
+          path: spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution
+          count: 1
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+      - equal:
+          path: spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[0].topologyKey
+          value: "kubernetes.io/hostname"
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+      - equal:
+          path: spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[0].labelSelector.matchExpressions[0]
+          value:
+            key: zone
+            operator: NotIn
+            values:
+              - "fd-a"
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+      - equal:
+          path: spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution[0].weight
+          value: 100
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+      - equal:
+          path: spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution[0].podAffinityTerm.topologyKey
+          value: "kubernetes.io/hostname"
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+      - equal:
+          path: spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution[0].podAffinityTerm.labelSelector.matchLabels.zone
+          value: "fd-a"
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+      - equal:
+          path: spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[0].labelSelector.matchExpressions[0].values[0]
+          value: "fd-a"
+        documentIndex: 1
+        template: spanner_statefulset.yaml
+      - equal:
+          path: spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution[0].podAffinityTerm.labelSelector.matchLabels.zone
+          value: "fd-a"
+        documentIndex: 1
+        template: spanner_statefulset.yaml
+
+  - it: should enforce both cross-zone rack anti-affinity and onePodPerNode when dynamic rack placement is configured
+    set:
+      placement:
+        failureDomainTopologyKey: "topology.kubernetes.io/rack"
+        failureDomainAssignment: "dynamic"
+        onePodPerNode: true
+      locations:
+        - name: "us"
+          zones:
+            - name: "zone-a"
+              shortName: "a"
+              replicas: 3
+              rootServers: 3
+            - name: "zone-b"
+              shortName: "b"
+              replicas: 3
+              rootServers: 3
+    asserts:
+      - notExists:
+          path: spec.template.spec.nodeSelector
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+      - lengthEqual:
+          path: spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution
+          count: 2
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+      - equal:
+          path: spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[0].topologyKey
+          value: "topology.kubernetes.io/rack"
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+      - equal:
+          path: spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[1].topologyKey
+          value: "kubernetes.io/hostname"
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+      - equal:
+          path: spec.template.spec.affinity.podAffinity.preferredDuringSchedulingIgnoredDuringExecution[0].podAffinityTerm.topologyKey
+          value: "topology.kubernetes.io/rack"
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+
+  - it: should omit cross-zone affinity and honor onePodPerNode=false for single-zone deployments
+    set:
+      placement:
+        failureDomainTopologyKey: "kubernetes.io/hostname"
+        failureDomainAssignment: "dynamic"
+        onePodPerNode: false
+      locations:
+        - name: "us"
+          zones:
+            - name: "zone-a"
+              shortName: "a"
+              replicas: 3
+              rootServers: 3
+    asserts:
+      - notExists:
+          path: spec.template.spec.nodeSelector
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+      - notExists:
+          path: spec.template.spec.affinity
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+
+  - it: should preserve default placement keys when overriding a single placement field
+    set:
+      placement:
+        onePodPerNode: false
+    asserts:
+      - equal:
+          path: spec.template.spec.nodeSelector["topology.kubernetes.io/zone"]
+          value: "us-a"
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+      - notExists:
+          path: spec.template.spec.affinity
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+
+  - it: should keep custom nodeSelector without zone key when failureDomainAssignment is dynamic
+    set:
+      placement:
+        failureDomainAssignment: "dynamic"
+      nodeSelector:
+        pool: spanner
+    asserts:
+      - equal:
+          path: spec.template.spec.nodeSelector
+          value:
+            pool: spanner
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+
+  - it: should let explicit affinity override generated dynamic placement affinity
+    set:
+      placement:
+        failureDomainTopologyKey: "kubernetes.io/hostname"
+        failureDomainAssignment: "dynamic"
+        onePodPerNode: false
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: custom-node
+                    operator: In
+                    values:
+                      - "true"
+    asserts:
+      - exists:
+          path: spec.template.spec.affinity.nodeAffinity
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+      - notExists:
+          path: spec.template.spec.affinity.podAntiAffinity
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+      - notExists:
+          path: spec.template.spec.affinity.podAffinity
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+
 
