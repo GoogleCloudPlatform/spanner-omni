@@ -25,6 +25,23 @@
         "credentialsSecret": { "type": "string" }
       }
     },
+    "placement": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "failureDomainTopologyKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "failureDomainAssignment": {
+          "type": "string",
+          "enum": ["static", "dynamic"]
+        },
+        "onePodPerNode": {
+          "type": "boolean"
+        }
+      }
+    },
     "currentLocation": { "type": "string" },
     "platform": {
       "type": "string",

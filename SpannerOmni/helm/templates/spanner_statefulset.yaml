@@ -22,6 +22,12 @@
 {{- $trimmedLicenseSecret := trim ($.Values.licenseSecret | default "") }}
 {{- $externalStorageCredsSecret := trim (dig "credentialsSecret" "" ($.Values.externalStorage | default dict)) }}
 {{- $mountExternalStorageCreds := or $externalStorageCredsSecret (not (include "spanner-omni.hasCustomCredsMount" $)) }}
+{{- $placement := $platformValues.placement | default dict }}
+{{- $zones := (include "spanner-omni.currentLocation" $ | fromYaml).zones | default list }}
+{{- $multiZone := and (not $isSingleServer) (gt (len $zones) 1) }}
+{{- $pinZones := and (not $isSingleServer) (eq $placement.failureDomainAssignment "static") }}
+{{- $crossZoneAffinity := and $multiZone (eq $placement.failureDomainAssignment "dynamic") }}
+{{- $onePodPerNode := $placement.onePodPerNode }}
 
 # Root server overrides. Defaulted to an empty dict so an explicitly nil 'rootServers' does not fail rendering.
 {{- $rootServers := dict }}
@@ -88,10 +94,10 @@ spec:
       {{- if $ss.isRoot }}
         {{- $nodeSelector = dig "nodeSelector" $nodeSelector $rootServers }}
       {{- end }}
-      {{- if or (not $isSingleServer) $nodeSelector }}
+      {{- if or $pinZones $nodeSelector }}
       nodeSelector:
-        {{- if not $isSingleServer }}
-        topology.kubernetes.io/zone: {{ $zone.name }}
+        {{- if $pinZones }}
+        {{ $placement.failureDomainTopologyKey }}: {{ $zone.name }}
         {{- end }}
         {{- with $nodeSelector }}
         {{- toYaml . | nindent 8 }}
@@ -117,18 +123,45 @@ spec:
       {{- if $ss.isRoot }}
         {{- $affinity = dig "affinity" $affinity $rootServers }}
       {{- end }}
+      {{- if $affinity }}
       affinity:
-        {{- if $affinity }}
         {{- toYaml $affinity | nindent 8 }}
-        {{- else }}
+      {{- else if or $onePodPerNode $crossZoneAffinity }}
+      affinity:
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
+          {{- if $crossZoneAffinity }}
+          - labelSelector:
+              matchLabels:
+                {{- include "spanner-omni.selectorLabels" $ | nindent 16 }}
+                app.kubernetes.io/component: spanner
+              matchExpressions:
+              - key: zone
+                operator: NotIn
+                values:
+                - {{ $zone.name | quote }}
+            topologyKey: {{ $placement.failureDomainTopologyKey | quote }}
+          {{- end }}
+          {{- if $onePodPerNode }}
           - labelSelector:
               matchLabels:
                 {{- include "spanner-omni.selectorLabels" $ | nindent 16 }}
                 app.kubernetes.io/component: spanner
             topologyKey: "kubernetes.io/hostname"
+          {{- end }}
+        {{- if $crossZoneAffinity }}
+        podAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  {{- include "spanner-omni.selectorLabels" $ | nindent 18 }}
+                  app.kubernetes.io/component: spanner
+                  zone: {{ $zone.name | quote }}
+              topologyKey: {{ $placement.failureDomainTopologyKey | quote }}
         {{- end }}
+      {{- end }}
       {{- if $platformValues.extraInitContainers }}
       initContainers:
         {{- tpl (toYaml $platformValues.extraInitContainers) $ | nindent 8 }}

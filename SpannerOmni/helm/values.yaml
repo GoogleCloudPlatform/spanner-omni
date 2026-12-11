@@ -340,6 +340,32 @@ defaults:
   forcePrivilegedContainer: false
   extraInitContainers: []
 
+  # Server failure-domain placement settings.
+  # Override at top-level `placement.*` (never under `defaults.placement.*`).
+  # Install-time setting: changing `placement.*` on an existing release triggers
+  # StatefulSet pod recreation and may leave pods Pending if existing zone-bound
+  # PVCs cannot attach to newly chosen nodes.
+  placement:
+    # Node label key defining a failure domain for Spanner zones
+    # (for example, "topology.kubernetes.io/zone", "topology.kubernetes.io/rack",
+    # or "kubernetes.io/hostname" for single-zone / host-level HA clusters).
+    failureDomainTopologyKey: "topology.kubernetes.io/zone"
+    # How Spanner zones map to failure domains:
+    # - "static": pin each zone's StatefulSet via nodeSelector
+    #   `<failureDomainTopologyKey>: <zone.name>`.
+    # - "dynamic": omit zone nodeSelector and separate multi-zone pods across
+    #   distinct failure domains via podAntiAffinity + preferred same-zone
+    #   podAffinity on `failureDomainTopologyKey` (no pre-labeled zone values
+    #   required; note that preferred podAffinity is best-effort and concurrent
+    #   Cold-start / parallel scheduling on a small node pool can occasionally
+    #   require pod rescheduling if two zones race onto the same domain).
+    failureDomainAssignment: "static"
+    # Enforce hard one-server-pod-per-node anti-affinity on kubernetes.io/hostname.
+    # Set to false to allow multiple pods of the same Spanner zone to share a node
+    # (for example, single-zone 3-host HA). Avoid setting to false for production
+    # 1-zone deployments, where co-locating replicas on one node risks quorum loss.
+    onePodPerNode: true
+
   # The overall cluster topology for single or multi-region layout. locations will be ignored if singleServer is true.
   # You can specify the current location for helm deployment context via `--set currentLocation=<name>`
   # Each location must be mapped to a unique namespace.
