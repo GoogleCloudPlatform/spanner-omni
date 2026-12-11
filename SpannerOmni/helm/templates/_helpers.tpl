@@ -368,3 +368,19 @@ if it is set, otherwise on in secure mode. Must match
 {{- $enabled -}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+Returns "true" if resolved extraVolumeMounts targets /spanner/creds or any path
+under /spanner/creds/, empty string otherwise.
+*/}}
+{{- define "spanner-omni.hasCustomCredsMount" -}}
+{{- $platformValues := include "spanner-omni.PlatformValues" . | fromYaml -}}
+{{- $found := false -}}
+{{- range $vm := ($platformValues.extraVolumeMounts | default list) -}}
+  {{- $mp := clean (printf "%v" ($vm.mountPath | default "")) -}}
+  {{- if or (eq $mp "/spanner/creds") (hasPrefix "/spanner/creds/" $mp) -}}
+    {{- $found = true -}}
+  {{- end -}}
+{{- end -}}
+{{- if $found }}true{{- end -}}
+{{- end -}}

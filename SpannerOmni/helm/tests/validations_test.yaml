@@ -453,3 +453,47 @@ tests:
     set: { statusService: { type: LoadBalancer, annotations: { networking.gke.io/load-balancer-type: "Internal" } } }
     asserts:
       - hasDocuments: { count: 0 }
+
+  - it: should fail if externalStorage.credentialsSecret contains only whitespace
+    set:
+      externalStorage:
+        credentialsSecret: "   "
+    asserts:
+      - failedTemplate:
+          errorPattern: ".*'externalStorage\\.credentialsSecret' must not be whitespace-only when set.*"
+
+  - it: should fail if externalStorage.credentialsSecret conflicts with extraVolumeMounts on /spanner/creds
+    set:
+      externalStorage:
+        credentialsSecret: "object-storage-key-std-sa-abc"
+      extraVolumeMounts:
+        - name: backup-creds
+          mountPath: /spanner/creds
+          readOnly: true
+    asserts:
+      - failedTemplate:
+          errorPattern: ".*'externalStorage\\.credentialsSecret' cannot be set when 'extraVolumeMounts' already mounts '/spanner/creds'.*"
+
+  - it: should fail if externalStorage.credentialsSecret conflicts with extraVolumeMounts under /spanner/creds/
+    set:
+      externalStorage:
+        credentialsSecret: "object-storage-key-std-sa-abc"
+      extraVolumeMounts:
+        - name: backup-creds
+          mountPath: /spanner/creds/custom
+          readOnly: true
+    asserts:
+      - failedTemplate:
+          errorPattern: ".*'externalStorage\\.credentialsSecret' cannot be set when 'extraVolumeMounts' already mounts '/spanner/creds'.*"
+
+  - it: should pass validation when externalStorage.credentialsSecret is set alongside unrelated extraVolumeMounts
+    set:
+      externalStorage:
+        credentialsSecret: "object-storage-key-std-sa-abc"
+      extraVolumeMounts:
+        - name: ca-certs
+          mountPath: /etc/ssl/certs
+          readOnly: true
+    asserts:
+      - hasDocuments:
+          count: 0

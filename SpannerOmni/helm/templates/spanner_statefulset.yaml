@@ -20,6 +20,8 @@
 {{- $isSingleServer := $.Values.deployment.singleServer }}
 {{- $trimmedLicenseKey := trim ($.Values.licenseKey | default "") }}
 {{- $trimmedLicenseSecret := trim ($.Values.licenseSecret | default "") }}
+{{- $externalStorageCredsSecret := trim (dig "credentialsSecret" "" ($.Values.externalStorage | default dict)) }}
+{{- $mountExternalStorageCreds := or $externalStorageCredsSecret (not (include "spanner-omni.hasCustomCredsMount" $)) }}
 
 # Root server overrides. Defaulted to an empty dict so an explicitly nil 'rootServers' does not fail rendering.
 {{- $rootServers := dict }}
@@ -299,6 +301,11 @@ spec:
         - name: spanner-license-key
           mountPath: "/spanner/license"
           readOnly: true
+        {{- if $mountExternalStorageCreds }}
+        - name: spanner-external-storage-creds
+          mountPath: "/spanner/creds"
+          readOnly: true
+        {{- end }}
         - name: tmp-volume
           mountPath: /tmp
         - name: spanner-config
@@ -346,6 +353,18 @@ spec:
             items:
               - key: LICENSE_KEY
                 path: license
+        {{- if $mountExternalStorageCreds }}
+        # External storage credentials directory for backups, restore, and
+        # import/export (mounted at /spanner/creds). When
+        # externalStorage.credentialsSecret is empty, mounts
+        # "spanner-external-storage-creds" optionally so Day-2 Secret creation
+        # syncs without a restart; when set, requires that Secret.
+        - name: spanner-external-storage-creds
+          secret:
+            secretName: {{ $externalStorageCredsSecret | default "spanner-external-storage-creds" }}
+            optional: {{ empty $externalStorageCredsSecret }}
+            defaultMode: 256
+        {{- end }}
         - name: spanner-config
           configMap:
             name: {{ $.Values.deployment.featureFlagsConfigMap | default "spanner-config" }}

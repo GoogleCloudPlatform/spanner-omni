@@ -18,6 +18,13 @@
     "namespaceOverride": { "type": "string" },
     "licenseKey": { "type": "string" },
     "licenseSecret": { "type": "string" },
+    "externalStorage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "credentialsSecret": { "type": "string" }
+      }
+    },
     "currentLocation": { "type": "string" },
     "platform": {
       "type": "string",

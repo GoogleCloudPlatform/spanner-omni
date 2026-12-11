@@ -35,6 +35,17 @@ licenseKey: ""
 # pods mount "spanner-license-key" optionally for backwards compatibility and Eval mode.
 licenseSecret: ""
 
+# External storage configuration (backups, restore, import/export).
+externalStorage:
+  # Optional name of a pre-created Kubernetes Secret in the release namespace
+  # containing external storage credentials (mounted read-only at /spanner/creds).
+  # When set, the Secret is required (optional: false) and conflicts with
+  # extraVolumeMounts targeting /spanner/creds are rejected.
+  # When empty (default), server pods mount the Secret
+  # "spanner-external-storage-creds" optionally (optional: true) unless
+  # extraVolumeMounts already mounts /spanner/creds or a path under it.
+  credentialsSecret: ""
+
 
 # The name of the current location for multi-location deployments.
 # This must match with name of one of the locations below.

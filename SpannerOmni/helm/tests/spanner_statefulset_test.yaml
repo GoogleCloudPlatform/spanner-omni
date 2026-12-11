@@ -1344,4 +1344,124 @@ tests:
                   path: license
         template: spanner_statefulset.yaml
 
+  - it: should mount spanner-external-storage-creds optionally at /spanner/creds by default
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: spanner-external-storage-creds
+            mountPath: /spanner/creds
+            readOnly: true
+        template: spanner_statefulset.yaml
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: spanner-external-storage-creds
+            secret:
+              secretName: spanner-external-storage-creds
+              optional: true
+              defaultMode: 256
+        template: spanner_statefulset.yaml
+
+  - it: should mount spanner-external-storage-creds in single-server mode and alongside EKS vmclock
+    set:
+      global:
+        platform: eks
+      deployment:
+        singleServer: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: spanner-external-storage-creds
+            mountPath: /spanner/creds
+            readOnly: true
+        template: spanner_statefulset.yaml
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: vmclock
+            mountPath: /dev/vmclock0
+            readOnly: true
+        template: spanner_statefulset.yaml
+
+  - it: should mount custom externalStorage.credentialsSecret as required
+    set:
+      externalStorage:
+        credentialsSecret: "object-storage-key-std-sa-abc"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: spanner-external-storage-creds
+            mountPath: /spanner/creds
+            readOnly: true
+        template: spanner_statefulset.yaml
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: spanner-external-storage-creds
+            secret:
+              secretName: object-storage-key-std-sa-abc
+              optional: false
+              defaultMode: 256
+        template: spanner_statefulset.yaml
+
+  - it: should skip default /spanner/creds mount when extraVolumeMounts mounts /spanner/creds
+    set:
+      extraVolumes:
+        - name: backup-creds
+          configMap:
+            name: backup-creds-cm
+      extraVolumeMounts:
+        - name: backup-creds
+          mountPath: /spanner/creds/
+          readOnly: true
+    asserts:
+      - isNull:
+          path: spec.template.spec.volumes[?(@.name == "spanner-external-storage-creds")]
+        template: spanner_statefulset.yaml
+      - isNull:
+          path: spec.template.spec.containers[0].volumeMounts[?(@.name == "spanner-external-storage-creds")]
+        template: spanner_statefulset.yaml
+
+  - it: should skip default /spanner/creds mount when extraVolumeMounts mounts a subdirectory under /spanner/creds
+    set:
+      extraVolumes:
+        - name: custom-creds
+          secret:
+            secretName: custom-creds
+      extraVolumeMounts:
+        - name: custom-creds
+          mountPath: /spanner/creds/custom
+          readOnly: true
+    asserts:
+      - isNull:
+          path: spec.template.spec.volumes[?(@.name == "spanner-external-storage-creds")]
+        template: spanner_statefulset.yaml
+      - isNull:
+          path: spec.template.spec.containers[0].volumeMounts[?(@.name == "spanner-external-storage-creds")]
+        template: spanner_statefulset.yaml
+
+  - it: should keep default /spanner/creds mount when extraVolumeMounts uses an unrelated prefix
+    set:
+      extraVolumes:
+        - name: other-creds
+          secret:
+            secretName: other-creds
+      extraVolumeMounts:
+        - name: other-creds
+          mountPath: /spanner/creds-other
+          readOnly: true
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: spanner-external-storage-creds
+            secret:
+              secretName: spanner-external-storage-creds
+              optional: true
+              defaultMode: 256
+        template: spanner_statefulset.yaml
+
 
