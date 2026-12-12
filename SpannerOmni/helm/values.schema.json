@@ -7,6 +7,10 @@
     "global": {
       "type": "object",
       "properties": {
+        "platform": {
+          "type": "string",
+          "enum": ["", "gke", "eks", "aks", "vsphere"]
+        },
         "insecureMode": {
           "type": "boolean"
         }
@@ -43,10 +47,6 @@
       }
     },
     "currentLocation": { "type": "string" },
-    "platform": {
-      "type": "string",
-      "enum": ["", "gke", "eks", "aks", "vsphere"]
-    },
     "service": {
       "type": "object",
       "properties": {
@@ -55,6 +55,10 @@
           "type": "integer",
           "minimum": 30000,
           "maximum": 32767
+        },
+        "externalTrafficPolicy": {
+          "type": "string",
+          "enum": ["Local", "Cluster"]
         },
         "annotations": {
           "type": "object",
@@ -86,6 +90,7 @@
         "repository": { "type": "string" },
         "pullPolicy": { "type": "string" },
         "tag": { "type": "string" },
+        "digest": { "type": "string" },
         "pullSecret": { "type": "string" }
       }
     },

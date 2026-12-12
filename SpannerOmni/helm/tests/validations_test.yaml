@@ -514,3 +514,88 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: ".*'placement\\.failureDomainAssignment' must be 'static' or 'dynamic'.*"
+
+  - it: should block image-changing upgrade for singleServer deployments unless skipPrepareUpgrade is true
+    release:
+      namespace: spanner-ns
+      upgrade: true
+    set:
+      deployment:
+        singleServer: true
+      image:
+        tag: "2026.r7.0"
+    kubernetesProvider:
+      scheme:
+        "apps/v1/StatefulSet":
+          gvr: {group: "apps", version: "v1", resource: "statefulsets"}
+          namespaced: true
+      objects:
+        - kind: StatefulSet
+          apiVersion: apps/v1
+          metadata: {name: spanner-a, namespace: spanner-ns}
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: spanner
+                    image: "us-docker.pkg.dev/spanner-omni/images/spanner-omni-server:2026.r6.1"
+    asserts:
+      - failedTemplate:
+          errorPattern: ".*Image upgrade from '.*2026\\.r6\\.1' to '.*2026\\.r7\\.0' is blocked for single-server deployments.*"
+
+  - it: should allow singleServer upgrade when image is unchanged
+    release:
+      namespace: spanner-ns
+      upgrade: true
+    set:
+      deployment:
+        singleServer: true
+      image:
+        tag: "2026.r6.1"
+    kubernetesProvider:
+      scheme:
+        "apps/v1/StatefulSet":
+          gvr: {group: "apps", version: "v1", resource: "statefulsets"}
+          namespaced: true
+      objects:
+        - kind: StatefulSet
+          apiVersion: apps/v1
+          metadata: {name: spanner-a, namespace: spanner-ns}
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: spanner
+                    image: "us-docker.pkg.dev/spanner-omni/images/spanner-omni-server:2026.r6.1"
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should allow singleServer image upgrade when skipPrepareUpgrade is true
+    release:
+      namespace: spanner-ns
+      upgrade: true
+    set:
+      deployment:
+        singleServer: true
+      skipPrepareUpgrade: true
+      image:
+        tag: "2026.r7.0"
+    kubernetesProvider:
+      scheme:
+        "apps/v1/StatefulSet":
+          gvr: {group: "apps", version: "v1", resource: "statefulsets"}
+          namespaced: true
+      objects:
+        - kind: StatefulSet
+          apiVersion: apps/v1
+          metadata: {name: spanner-a, namespace: spanner-ns}
+          spec:
+            template:
+              spec:
+                containers:
+                  - name: spanner
+                    image: "us-docker.pkg.dev/spanner-omni/images/spanner-omni-server:2026.r6.1"
+    asserts:
+      - hasDocuments:
+          count: 0

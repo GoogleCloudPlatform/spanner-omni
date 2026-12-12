@@ -237,3 +237,23 @@ live cluster), bypass the block so the upgrade can prune the resurrected Job.
     {{- end }}
   {{- end }}
 {{- end }}
+
+{{- /*
+Block accidental image-changing upgrades in single-server mode because prepare-upgrade-job is
+skipped (single-server binds internal services to loopback). Users who have already completed
+Phase 1 metadata upgrade locally can bypass with `--set skipPrepareUpgrade=true`.
+*/}}
+{{- if and (not $.Release.IsInstall) $.Values.deployment.singleServer (not $.Values.skipPrepareUpgrade) }}
+  {{- $ns := include "spanner-omni.namespace" $ }}
+  {{- $sts := lookup "apps/v1" "StatefulSet" $ns "spanner-a" }}
+  {{- if $sts }}
+    {{- $containers := dig "spec" "template" "spec" "containers" list $sts }}
+    {{- if gt (len $containers) 0 }}
+      {{- $oldImage := (index $containers 0).image }}
+      {{- $newImage := include "spanner-omni.image" $ }}
+      {{- if and $oldImage (ne $oldImage $newImage) }}
+        {{- fail (printf "\n\n[FATAL] Image upgrade from '%s' to '%s' is blocked for single-server deployments (deployment.singleServer=true) because prepare-upgrade-job is skipped in single-server mode. Run Phase 1 metadata upgrade locally first and pass '--set skipPrepareUpgrade=true', or recreate the deployment for eval environments.\n" $oldImage $newImage) }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}
