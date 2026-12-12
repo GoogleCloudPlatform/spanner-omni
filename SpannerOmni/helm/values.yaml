@@ -133,6 +133,10 @@ service:
   type: ""
   # Node port to use if service type is NodePort.
   nodePort: 30000
+  # External traffic policy for LoadBalancer and NodePort services ("Local" or "Cluster").
+  # Defaults to "Local" to preserve client source IP. Set to "Cluster" on clusters where
+  # load-balancer ingress lands on nodes without local Spanner pods.
+  externalTrafficPolicy: Local
 
 # Service configuration for the Spanner status/metrics endpoint (spanner-debug-console).
 statusService:

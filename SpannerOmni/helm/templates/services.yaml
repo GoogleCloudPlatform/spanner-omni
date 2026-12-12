@@ -37,9 +37,8 @@ spec:
   {{ end }}
   type: {{ $serviceType }}
   {{- if or (eq $serviceType "LoadBalancer") (eq $serviceType "NodePort") }}
-  # Local traffic policy is required to prreserve the client IP/hostname which is required for
-  # mutual TLS to work.
-  externalTrafficPolicy: Local
+  # Local traffic policy preserves client source IP; override to Cluster when LB ingress lands on nodes without local Spanner pods.
+  externalTrafficPolicy: {{ $.Values.service.externalTrafficPolicy | default "Local" }}
   {{- end }}
   selector:
     {{- include "spanner-omni.selectorLabels" . | nindent 4 }}

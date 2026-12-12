@@ -83,3 +83,27 @@ tests:
     asserts:
       - { documentIndex: 1, equal: { path: spec.type, value: LoadBalancer } }
       - { documentIndex: 1, equal: { path: 'metadata.annotations["networking.gke.io/load-balancer-type"]', value: "Internal" } }
+
+  - it: should honor service.externalTrafficPolicy Cluster for LoadBalancer
+    set:
+      service:
+        type: LoadBalancer
+        externalTrafficPolicy: Cluster
+    asserts:
+      - equal:
+          path: spec.externalTrafficPolicy
+          value: Cluster
+        documentIndex: 0
+        template: services.yaml
+
+  - it: should honor service.externalTrafficPolicy Cluster for NodePort
+    set:
+      service:
+        type: NodePort
+        externalTrafficPolicy: Cluster
+    asserts:
+      - equal:
+          path: spec.externalTrafficPolicy
+          value: Cluster
+        documentIndex: 0
+        template: services.yaml
