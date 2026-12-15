@@ -17,6 +17,68 @@ templates:
   - spanner-deployment-config.yaml
 
 tests:
+  - it: should default deployment name to spanner-omni when deployment.name is empty
+    set:
+      global:
+        insecureMode: true
+      locations:
+        - name: us
+          namespace: ns1
+          zones:
+            - name: us-a
+    asserts:
+      - matchRegex:
+          path: data["deployment_config.yaml"]
+          pattern: '(?m)^name: "spanner-omni"$'
+        template: spanner-deployment-config.yaml
+
+  - it: should use deployment.name when specified
+    set:
+      global:
+        insecureMode: true
+      deployment:
+        name: prod-us-east
+      locations:
+        - name: us
+          namespace: ns1
+          zones:
+            - name: us-a
+    asserts:
+      - matchRegex:
+          path: data["deployment_config.yaml"]
+          pattern: '(?m)^name: "prod-us-east"$'
+        template: spanner-deployment-config.yaml
+
+  - it: should quote numeric deployment.name values as strings
+    set:
+      global:
+        insecureMode: true
+      deployment:
+        name: "12345"
+      locations:
+        - name: us
+          namespace: ns1
+          zones:
+            - name: us-a
+    asserts:
+      - matchRegex:
+          path: data["deployment_config.yaml"]
+          pattern: '(?m)^name: "12345"$'
+        template: spanner-deployment-config.yaml
+
+  - it: should use deployment.name in singleServer mode
+    set:
+      global:
+        insecureMode: true
+      deployment:
+        name: dev-single
+        singleServer: true
+    asserts:
+      - matchRegex:
+          path: data["deployment_config.yaml"]
+          pattern: '(?m)^name: "dev-single"$'
+        template: spanner-deployment-config.yaml
+
   - it: should include replica_type when specified
     set:
       global:

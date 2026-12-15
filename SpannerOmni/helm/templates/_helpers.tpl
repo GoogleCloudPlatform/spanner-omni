@@ -165,7 +165,7 @@ Generate Spanner multi-server deployment configuration.
 */}}
 {{- define "spanner-omni.deploymentConfig" -}}
 {{- $platformValues := include "spanner-omni.PlatformValues" . | fromYaml -}}
-name: {{ include "spanner-omni.name" . }}
+name: {{ $.Values.deployment.name | default (include "spanner-omni.name" .) | quote }}
 {{- if $.Values.deployment.singleServer }}
 single_server: true
 zone:

@@ -10,8 +10,7 @@
         "insecureMode": {
           "type": "boolean"
         }
-      },
-      "required": ["insecureMode"]
+      }
     },
     "namespace": {
       "type": "string"
@@ -52,6 +51,28 @@
         },
         "spannerServiceEndpoint": {
           "type": "string"
+        },
+        "spannerDeployments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]*$"
+              },
+              "discoveryEndpoint": {
+                "type": "string",
+                "pattern": "^([A-Za-z0-9._-]+|\\[[0-9a-fA-F:]+\\]):[0-9]+$"
+              },
+              "scheme": {
+                "type": "string",
+                "enum": ["http", "https"]
+              }
+            },
+            "required": ["discoveryEndpoint"]
+          }
         },
         "enableCadvisorScrapeJob": {
           "type": "boolean"
@@ -242,7 +263,6 @@
     }
   },
   "required": [
-    "global",
     "namespace",
     "prometheus",
     "grafana",
