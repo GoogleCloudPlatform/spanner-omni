@@ -120,7 +120,7 @@
           },
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "count by(binary_version_name, binary_version) (spanner_version_info{job=\"spanner\", spanner_server=~\"$SpannerServer\"})",
+          "expr": "count by(binary_version_name, binary_version) (spanner_version_info{job=\"spanner\", spanner_deployment=\"$Deployment\", spanner_server=~\"$SpannerServer\"})",
           "fullMetaSearch": false,
           "includeNullMetadata": false,
           "interval": "2m",
@@ -136,7 +136,7 @@
           },
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "count by(schema_version) (spanner_version_info{job=\"spanner\", spanner_server=~\"$SpannerServer\"})",
+          "expr": "count by(schema_version) (spanner_version_info{job=\"spanner\", spanner_deployment=\"$Deployment\", spanner_server=~\"$SpannerServer\"})",
           "fullMetaSearch": false,
           "includeNullMetadata": false,
           "interval": "2m",
@@ -152,7 +152,7 @@
           },
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "count by(feature_version) (spanner_version_info{job=\"spanner\", spanner_server=~\"$SpannerServer\"})",
+          "expr": "count by(feature_version) (spanner_version_info{job=\"spanner\", spanner_deployment=\"$Deployment\", spanner_server=~\"$SpannerServer\"})",
           "fullMetaSearch": false,
           "includeNullMetadata": false,
           "interval": "2m",
@@ -251,7 +251,7 @@
         {
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "sum by() (rate(proc_cpu_usage{job=\"spanner\", spanner_server=~\"$SpannerServer\"}[$__rate_interval])) / sum by() (spanner_box_vm_cpu_total{job=\"spanner\", spanner_server=~\"$SpannerServer\"})",
+          "expr": "sum by() (rate(proc_cpu_usage{job=\"spanner\", spanner_deployment=\"$Deployment\", spanner_server=~\"$SpannerServer\"}[$__rate_interval])) / sum by() (spanner_box_vm_cpu_total{job=\"spanner\", spanner_deployment=\"$Deployment\", spanner_server=~\"$SpannerServer\"})",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "interval": "2m",
@@ -350,7 +350,7 @@
         {
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "sum by() (spanner_box_vm_memory_usage{job=\"spanner\", spanner_server=~\"$SpannerServer\"}) / sum by() (spanner_box_vm_memory_total{job=\"spanner\", spanner_server=~\"$SpannerServer\"})",
+          "expr": "sum by() (spanner_box_vm_memory_usage{job=\"spanner\", spanner_deployment=\"$Deployment\", spanner_server=~\"$SpannerServer\"}) / sum by() (spanner_box_vm_memory_total{job=\"spanner\", spanner_deployment=\"$Deployment\", spanner_server=~\"$SpannerServer\"})",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "interval": "2m",
@@ -449,7 +449,7 @@
         {
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "sum by(spanner_server) (rate(proc_cpu_usage{job=\"spanner\", spanner_server=~\"$SpannerServer\"}[$__rate_interval])) / sum by(spanner_server) (spanner_box_vm_cpu_total{job=\"spanner\", spanner_server=~\"$SpannerServer\"})",
+          "expr": "sum by(spanner_server) (rate(proc_cpu_usage{job=\"spanner\", spanner_deployment=\"$Deployment\", spanner_server=~\"$SpannerServer\"}[$__rate_interval])) / sum by(spanner_server) (spanner_box_vm_cpu_total{job=\"spanner\", spanner_deployment=\"$Deployment\", spanner_server=~\"$SpannerServer\"})",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "interval": "2m",
@@ -548,7 +548,7 @@
         {
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "sum by(spanner_server) (spanner_box_vm_memory_usage{job=\"spanner\", spanner_server=~\"$SpannerServer\"}) / sum by(spanner_server) (spanner_box_vm_memory_total{job=\"spanner\", spanner_server=~\"$SpannerServer\"})",
+          "expr": "sum by(spanner_server) (spanner_box_vm_memory_usage{job=\"spanner\", spanner_deployment=\"$Deployment\", spanner_server=~\"$SpannerServer\"}) / sum by(spanner_server) (spanner_box_vm_memory_total{job=\"spanner\", spanner_deployment=\"$Deployment\", spanner_server=~\"$SpannerServer\"})",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "interval": "2m",
@@ -647,7 +647,7 @@
         {
           "disableTextWrap": false,
           "editorMode": "code",
-          "expr": "sum by(process) (rate(proc_cpu_usage{job=\"spanner\", spanner_server=~\"$SpannerServer\"}[$__rate_interval])) / ignoring(process) group_left() sum(spanner_box_vm_cpu_total{job=\"spanner\", spanner_server=~\"$SpannerServer\"})",
+          "expr": "sum by(process) (rate(proc_cpu_usage{job=\"spanner\", spanner_deployment=\"$Deployment\", spanner_server=~\"$SpannerServer\"}[$__rate_interval])) / ignoring(process) group_left() sum(spanner_box_vm_cpu_total{job=\"spanner\", spanner_deployment=\"$Deployment\", spanner_server=~\"$SpannerServer\"})",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "interval": "2m",
@@ -746,7 +746,7 @@
         {
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "sum by(category) (spanner_server_memory_usage{job=\"spanner\", spanner_server=~\"$SpannerServer\", category=~\"cache|fragmented|memtable_pinned|system|updates|other\"})",
+          "expr": "sum by(category) (spanner_server_memory_usage{job=\"spanner\", spanner_deployment=\"$Deployment\", spanner_server=~\"$SpannerServer\", category=~\"cache|fragmented|memtable_pinned|system|updates|other\"})",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "interval": "",
@@ -846,7 +846,7 @@
         {
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "min by(spanner_server) (proc_uptime{job=\"spanner\", spanner_server=~\"$SpannerServer\", process=\"server\"})",
+          "expr": "min by(spanner_server) (proc_uptime{job=\"spanner\", spanner_deployment=\"$Deployment\", spanner_server=~\"$SpannerServer\", process=\"server\"})",
           "fullMetaSearch": false,
           "includeNullMetadata": false,
           "interval": "2m",
@@ -945,7 +945,7 @@
         {
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "sum by(process) (proc_memory_virtual_size{job=\"spanner\", spanner_server=~\"$SpannerServer\"})",
+          "expr": "sum by(process) (proc_memory_virtual_size{job=\"spanner\", spanner_deployment=\"$Deployment\", spanner_server=~\"$SpannerServer\"})",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "interval": "",
@@ -1044,7 +1044,7 @@
         {
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "sum by(network_interface) (rate(spanner_box_vm_network_received_bytes{job=\"spanner\", spanner_server=~\"$SpannerServer\", network_interface=~\"eth.*|ens.*\"}[$__rate_interval]))",
+          "expr": "sum by(network_interface) (rate(spanner_box_vm_network_received_bytes{job=\"spanner\", spanner_deployment=\"$Deployment\", spanner_server=~\"$SpannerServer\", network_interface=~\"eth.*|ens.*\"}[$__rate_interval]))",
           "fullMetaSearch": false,
           "includeNullMetadata": false,
           "interval": "2m",
@@ -1143,7 +1143,7 @@
         {
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "sum by(process) (proc_memory_resident_size{job=\"spanner\", spanner_server=~\"$SpannerServer\"})",
+          "expr": "sum by(process) (proc_memory_resident_size{job=\"spanner\", spanner_deployment=\"$Deployment\", spanner_server=~\"$SpannerServer\"})",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "interval": "",
@@ -1242,7 +1242,7 @@
         {
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "sum by(network_interface) (rate(spanner_box_vm_network_sent_bytes{job=\"spanner\", spanner_server=~\"$SpannerServer\", network_interface=~\"eth.*|ens.*\"}[$__rate_interval]))",
+          "expr": "sum by(network_interface) (rate(spanner_box_vm_network_sent_bytes{job=\"spanner\", spanner_deployment=\"$Deployment\", spanner_server=~\"$SpannerServer\", network_interface=~\"eth.*|ens.*\"}[$__rate_interval]))",
           "fullMetaSearch": false,
           "includeNullMetadata": false,
           "interval": "2m",
@@ -1316,7 +1316,7 @@
           "disableTextWrap": false,
           "editorMode": "builder",
           "exemplar": false,
-          "expr": "topk(10, sum by(spanner_server) (rate(spanner_box_vm_network_received_bytes{job=\"spanner\", spanner_server=~\"$SpannerServer\", network_interface=~\"eth.*|ens.*\"}[$__rate_interval])))",
+          "expr": "topk(10, sum by(spanner_server) (rate(spanner_box_vm_network_received_bytes{job=\"spanner\", spanner_deployment=\"$Deployment\", spanner_server=~\"$SpannerServer\", network_interface=~\"eth.*|ens.*\"}[$__rate_interval])))",
           "format": "table",
           "fullMetaSearch": false,
           "includeNullMetadata": false,
@@ -1408,7 +1408,7 @@
           "disableTextWrap": false,
           "editorMode": "builder",
           "exemplar": false,
-          "expr": "topk(10, sum by(spanner_server) (rate(spanner_box_vm_network_sent_bytes{job=\"spanner\", spanner_server=~\"$SpannerServer\", network_interface=~\"eth.*|ens.*\"}[$__rate_interval])))",
+          "expr": "topk(10, sum by(spanner_server) (rate(spanner_box_vm_network_sent_bytes{job=\"spanner\", spanner_deployment=\"$Deployment\", spanner_server=~\"$SpannerServer\", network_interface=~\"eth.*|ens.*\"}[$__rate_interval])))",
           "format": "table",
           "fullMetaSearch": false,
           "includeNullMetadata": false,
@@ -1446,6 +1446,28 @@
   "templating": {
     "list": [
       {
+        "current": {},
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(up{job=\"spanner\"}, spanner_deployment)",
+        "includeAll": false,
+        "label": "Deployment",
+        "multi": false,
+        "name": "Deployment",
+        "options": [],
+        "query": {
+          "qryType": 1,
+          "query": "label_values(up{job=\"spanner\"}, spanner_deployment)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      },
+      {
         "current": {
           "text": [
             "All"
@@ -1458,14 +1480,14 @@
           "type": "prometheus",
           "uid": "prometheus"
         },
-        "definition": "label_values(up{job=\"spanner\"}, spanner_server)",
+        "definition": "label_values(up{job=\"spanner\", spanner_deployment=\"$Deployment\"}, spanner_server)",
         "includeAll": true,
         "multi": true,
         "name": "SpannerServer",
         "options": [],
         "query": {
           "qryType": 1,
-          "query": "label_values(up{job=\"spanner\"}, spanner_server)",
+          "query": "label_values(up{job=\"spanner\", spanner_deployment=\"$Deployment\"}, spanner_server)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
         "refresh": 1,

@@ -137,7 +137,7 @@
         {
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "quantile(1, spanner_backup_slo_creation_duration{job=\"spanner\"})",
+          "expr": "quantile(1, spanner_backup_slo_creation_duration{job=\"spanner\", spanner_deployment=\"$Deployment\"})",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "legendFormat": "p100",
@@ -151,7 +151,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "quantile(0.99, spanner_backup_slo_creation_duration{job=\"spanner\"})",
+          "expr": "quantile(0.99, spanner_backup_slo_creation_duration{job=\"spanner\", spanner_deployment=\"$Deployment\"})",
           "hide": false,
           "instant": false,
           "legendFormat": "p99",
@@ -164,7 +164,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "quantile(0.95, spanner_backup_slo_creation_duration{job=\"spanner\"})",
+          "expr": "quantile(0.95, spanner_backup_slo_creation_duration{job=\"spanner\", spanner_deployment=\"$Deployment\"})",
           "hide": false,
           "instant": false,
           "legendFormat": "p95",
@@ -177,7 +177,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "quantile(0.5, spanner_backup_slo_creation_duration{job=\"spanner\"})",
+          "expr": "quantile(0.5, spanner_backup_slo_creation_duration{job=\"spanner\", spanner_deployment=\"$Deployment\"})",
           "hide": false,
           "instant": false,
           "legendFormat": "p50",
@@ -277,7 +277,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "count(spanner_backup_slo_creation_duration{job=\"spanner\"}) by (op_exec_state)",
+          "expr": "count(spanner_backup_slo_creation_duration{job=\"spanner\", spanner_deployment=\"$Deployment\"}) by (op_exec_state)",
           "legendFormat": "__auto",
           "range": true,
           "refId": "A"
@@ -371,7 +371,7 @@
         {
           "disableTextWrap": false,
           "editorMode": "code",
-          "expr": "avg(spanner_backup_slo_backup_creations_within_deadline_rate{job=\"spanner\"})",
+          "expr": "avg(spanner_backup_slo_backup_creations_within_deadline_rate{job=\"spanner\", spanner_deployment=\"$Deployment\"})",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "legendFormat": "ratio",
@@ -484,7 +484,7 @@
         {
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "quantile(1, spanner_backup_slo_restore_duration{job=\"spanner\"})",
+          "expr": "quantile(1, spanner_backup_slo_restore_duration{job=\"spanner\", spanner_deployment=\"$Deployment\"})",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "legendFormat": "p100",
@@ -498,7 +498,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "quantile(0.99, spanner_backup_slo_restore_duration{job=\"spanner\"})",
+          "expr": "quantile(0.99, spanner_backup_slo_restore_duration{job=\"spanner\", spanner_deployment=\"$Deployment\"})",
           "hide": false,
           "instant": false,
           "legendFormat": "p99",
@@ -511,7 +511,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "quantile(0.95, spanner_backup_slo_restore_duration{job=\"spanner\"})",
+          "expr": "quantile(0.95, spanner_backup_slo_restore_duration{job=\"spanner\", spanner_deployment=\"$Deployment\"})",
           "hide": false,
           "instant": false,
           "legendFormat": "p95",
@@ -524,7 +524,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "quantile(0.5, spanner_backup_slo_restore_duration{job=\"spanner\"})",
+          "expr": "quantile(0.5, spanner_backup_slo_restore_duration{job=\"spanner\", spanner_deployment=\"$Deployment\"})",
           "hide": false,
           "instant": false,
           "legendFormat": "p50",
@@ -624,7 +624,7 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "count(spanner_backup_slo_restore_duration{job=\"spanner\"}) by (op_exec_state)",
+          "expr": "count(spanner_backup_slo_restore_duration{job=\"spanner\", spanner_deployment=\"$Deployment\"}) by (op_exec_state)",
           "legendFormat": "__auto",
           "range": true,
           "refId": "A"
@@ -638,7 +638,30 @@
   "schemaVersion": 40,
   "tags": [],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "current": {},
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(up{job=\"spanner\"}, spanner_deployment)",
+        "includeAll": false,
+        "label": "Deployment",
+        "multi": false,
+        "name": "Deployment",
+        "options": [],
+        "query": {
+          "qryType": 1,
+          "query": "label_values(up{job=\"spanner\"}, spanner_deployment)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      }
+    ]
   },
   "time": {
     "from": "now-7d",

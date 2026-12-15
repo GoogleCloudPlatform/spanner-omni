@@ -23,17 +23,119 @@ data:
       scrape_interval: 10s
       evaluation_interval: 10s
     scrape_configs:
-      - job_name: 'spanner'
+      {{- $defaultScheme := "http" }}
+      {{- if eq ($.Values.global | default dict).insecureMode false }}
+        {{- $defaultScheme = "https" }}
+      {{- end }}
+      {{- if $.Values.prometheus.spannerDeployments }}
+      {{- range $idx, $dep := $.Values.prometheus.spannerDeployments }}
+      {{- $depScheme := $dep.scheme | default $defaultScheme }}
+      {{- $depHost := regexReplaceAll ":[0-9]+$" $dep.discoveryEndpoint "" }}
+      {{- $depJobSuffix := printf "%d" $idx }}
+      {{- if $dep.name }}
+        {{- $depJobSuffix = printf "%d-%s" $idx $dep.name }}
+      {{- end }}
+      - job_name: 'spanner-{{ $depJobSuffix }}'
         honor_labels: true
         metrics_path: '/metrics'
-        scheme: {{ if eq $.Values.global.insecureMode false }}https{{ else }}http{{ end }}
-        {{- if eq $.Values.global.insecureMode false }}
+        scheme: {{ $depScheme }}
+        {{- if eq $depScheme "https" }}
         tls_config:
           insecure_skip_verify: true
         {{- end }}
         http_sd_configs:
-          - url: "{{ if eq $.Values.global.insecureMode false }}https{{ else }}http{{ end }}://spanner-debug-console.{{ $.Release.Namespace }}.svc.cluster.local:15012/metrics/targets"
-            {{- if eq $.Values.global.insecureMode false }}
+          - url: "{{ $depScheme }}://{{ $dep.discoveryEndpoint }}/metrics/targets"
+            {{- if eq $depScheme "https" }}
+            tls_config:
+              insecure_skip_verify: true
+            {{- end }}
+            refresh_interval: 30s
+        relabel_configs:
+         - target_label: job
+           replacement: 'spanner'
+           action: replace
+         - source_labels: [__address__]
+           regex: 'localhost:(.*)'
+           target_label: __address__
+           replacement: '{{ $depHost }}:${1}'
+           action: replace
+         {{- if $dep.name }}
+         - target_label: spanner_deployment
+           replacement: '{{ $dep.name }}'
+           action: replace
+         {{- else }}
+         - source_labels: [spanner_deployment]
+           regex: '^$'
+           target_label: spanner_deployment
+           replacement: '{{ $dep.discoveryEndpoint }}'
+           action: replace
+         {{- end }}
+        metric_relabel_configs:
+         {{- if $dep.name }}
+         - target_label: spanner_deployment
+           replacement: '{{ $dep.name }}'
+           action: replace
+         {{- end }}
+         - regex: 'instance'
+           action: labeldrop
+      - job_name: 'spanner-workers-{{ $depJobSuffix }}'
+        honor_labels: true
+        metrics_path: '/metrics'
+        scheme: {{ $depScheme }}
+        {{- if eq $depScheme "https" }}
+        tls_config:
+          insecure_skip_verify: true
+        {{- end }}
+        http_sd_configs:
+          - url: "{{ $depScheme }}://{{ $dep.discoveryEndpoint }}/metrics/targets/workers"
+            {{- if eq $depScheme "https" }}
+            tls_config:
+              insecure_skip_verify: true
+            {{- end }}
+            refresh_interval: 30s
+        relabel_configs:
+         - target_label: job
+           replacement: 'spanner-workers'
+           action: replace
+         - source_labels: [__address__]
+           regex: 'localhost:(.*)'
+           target_label: __address__
+           replacement: '{{ $depHost }}:${1}'
+           action: replace
+         {{- if $dep.name }}
+         - target_label: spanner_deployment
+           replacement: '{{ $dep.name }}'
+           action: replace
+         {{- else }}
+         - source_labels: [spanner_deployment]
+           regex: '^$'
+           target_label: spanner_deployment
+           replacement: '{{ $dep.discoveryEndpoint }}'
+           action: replace
+         {{- end }}
+        metric_relabel_configs:
+         {{- if $dep.name }}
+         - target_label: spanner_deployment
+           replacement: '{{ $dep.name }}'
+           action: replace
+         {{- end }}
+         - regex: 'instance'
+           action: labeldrop
+      {{- end }}
+      {{- else }}
+      {{- $defaultEndpoint := $.Values.prometheus.spannerServiceEndpoint | default (printf "spanner-debug-console.%s.svc.cluster.local:15012" $.Release.Namespace) }}
+      {{- $defaultHost := regexReplaceAll ":[0-9]+$" $defaultEndpoint "" }}
+      - job_name: 'spanner'
+        honor_labels: true
+        metrics_path: '/metrics'
+        scheme: {{ $defaultScheme }}
+        {{- if eq $defaultScheme "https" }}
+        tls_config:
+          insecure_skip_verify: true
+        {{- end }}
+        http_sd_configs:
+          - url: "{{ $defaultScheme }}://{{ $defaultEndpoint }}/metrics/targets"
+            {{- if eq $defaultScheme "https" }}
             tls_config:
               insecure_skip_verify: true
             {{- end }}
@@ -42,7 +144,12 @@ data:
          - source_labels: [__address__]
            regex: 'localhost:(.*)'
            target_label: __address__
-           replacement: 'spanner-debug-console.{{ $.Release.Namespace }}.svc.cluster.local:${1}'
+           replacement: '{{ $defaultHost }}:${1}'
+           action: replace
+         - source_labels: [spanner_deployment]
+           regex: '^$'
+           target_label: spanner_deployment
+           replacement: '{{ $.Release.Namespace }}'
            action: replace
         metric_relabel_configs:
          - regex: 'instance'
@@ -50,14 +157,14 @@ data:
       - job_name: 'spanner-workers'
         honor_labels: true
         metrics_path: '/metrics'
-        scheme: {{ if eq $.Values.global.insecureMode false }}https{{ else }}http{{ end }}
-        {{- if eq $.Values.global.insecureMode false }}
+        scheme: {{ $defaultScheme }}
+        {{- if eq $defaultScheme "https" }}
         tls_config:
           insecure_skip_verify: true
         {{- end }}
         http_sd_configs:
-          - url: "{{ if eq $.Values.global.insecureMode false }}https{{ else }}http{{ end }}://spanner-debug-console.{{ $.Release.Namespace }}.svc.cluster.local:15012/metrics/targets/workers"
-            {{- if eq $.Values.global.insecureMode false }}
+          - url: "{{ $defaultScheme }}://{{ $defaultEndpoint }}/metrics/targets/workers"
+            {{- if eq $defaultScheme "https" }}
             tls_config:
               insecure_skip_verify: true
             {{- end }}
@@ -66,11 +173,17 @@ data:
          - source_labels: [__address__]
            regex: 'localhost:(.*)'
            target_label: __address__
-           replacement: 'spanner-debug-console.{{ $.Release.Namespace }}.svc.cluster.local:${1}'
+           replacement: '{{ $defaultHost }}:${1}'
+           action: replace
+         - source_labels: [spanner_deployment]
+           regex: '^$'
+           target_label: spanner_deployment
+           replacement: '{{ $.Release.Namespace }}'
            action: replace
         metric_relabel_configs:
          - regex: 'instance'
            action: labeldrop
+      {{- end }}
       {{- if $.Values.prometheus.enablePushgateway }}
       - job_name: 'prometheus-pushgateway'
         honor_labels: true

@@ -27,6 +27,15 @@ prometheus:
   retentionSize: "" # Leave empty to default to 80% of prometheus.storage.size
   retentionTime: "2y"
   spannerServiceEndpoint: "" # Leave empty to auto-resolve to SpannerOmni service
+  # Optional list of Spanner Omni deployments to scrape from a shared/standalone
+  # monitoring stack. When empty, Prometheus scrapes the single deployment in
+  # the release namespace (backward-compatible subchart behavior).
+  # Example:
+  # spannerDeployments:
+  #   - name: "prod-us"  # Optional explicit spanner_deployment label override
+  #     discoveryEndpoint: "spanner-debug-console.prod-ns.svc.cluster.local:15012"
+  #     scheme: "https"  # Optional ("http" or "https"); defaults from global.insecureMode
+  spannerDeployments: []
   enableCadvisorScrapeJob: false
   enableKubeletScrapeJob: false
   enablePushgateway: false
