@@ -670,6 +670,10 @@ tests:
           path: spec.template.spec.initContainers[0].name
           value: vmclock-chmod
         template: spanner_statefulset.yaml
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].image
+          pattern: '^us-docker\.pkg\.dev/spanner-omni/images/spanner-omni-server:'
+        template: spanner_statefulset.yaml
       - equal:
           path: spec.template.spec.initContainers[0].command
           value: ['chmod', '644', '/dev/vmclock0']

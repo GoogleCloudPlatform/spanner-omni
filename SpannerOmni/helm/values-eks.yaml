@@ -57,7 +57,7 @@ forcePrivilegedContainer: true
 
 extraInitContainers:
   - name: vmclock-chmod
-    image: 'busybox:stable'
+    image: '{{ include "spanner-omni.image" . }}'
     command: ['chmod', '644', '/dev/vmclock0']
     securityContext:
       runAsUser: 0
