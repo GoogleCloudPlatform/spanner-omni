@@ -1,0 +1,76 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+suite: Multi-Deployment Monitoring Tests
+templates:
+  - templates/prometheus/config.yaml
+
+tests:
+  - it: should render fallback spanner_deployment relabel rule in single-deployment mode
+    release:
+      namespace: spanner-ns
+    set:
+      global:
+        insecureMode: true
+    asserts:
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: "job_name: 'spanner'"
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: "job_name: 'spanner-workers'"
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: "source_labels: \\[spanner_deployment\\]\\s+regex: '\\^\\$'\\s+target_label: spanner_deployment\\s+replacement: 'spanner-ns'"
+
+  - it: should render per-deployment scrape configs in standalone multi-deployment mode
+    set:
+      prometheus:
+        spannerDeployments:
+          - name: prod-us
+            discoveryEndpoint: "spanner-debug-console.prod-ns.svc.cluster.local:15012"
+            scheme: https
+          - discoveryEndpoint: "spanner-debug-console.staging-ns.svc.cluster.local:15012"
+            scheme: http
+    asserts:
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: "job_name: 'spanner-0-prod-us'"
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: "job_name: 'spanner-workers-0-prod-us'"
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: "url: \"https://spanner-debug-console\\.prod-ns\\.svc\\.cluster\\.local:15012/metrics/targets\""
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: "target_label: spanner_deployment\\s+replacement: 'prod-us'"
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: "job_name: 'spanner-1'"
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: "job_name: 'spanner-workers-1'"
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: "url: \"http://spanner-debug-console\\.staging-ns\\.svc\\.cluster\\.local:15012/metrics/targets\""
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: "source_labels: \\[spanner_deployment\\]\\s+regex: '\\^\\$'\\s+target_label: spanner_deployment\\s+replacement: 'spanner-debug-console\\.staging-ns\\.svc\\.cluster\\.local:15012'"
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: "target_label: job\\s+replacement: 'spanner'"
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: "target_label: job\\s+replacement: 'spanner-workers'"
