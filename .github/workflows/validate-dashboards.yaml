@@ -227,13 +227,19 @@ jobs:
          for path in sorted(glob.glob("SpannerOmni/helm/charts/monitoring/grafana/provisioning/dashboards/*.json")):
              with open(path) as f:
                  data = json.load(f)
-             if any(v.get("name") == "job_filter" for v in data.get("templating", {}).get("list", [])):
+             tlist = data.get("templating", {}).get("list", [])
+             if any(v.get("name") == "job_filter" for v in tlist):
                  errors.append(f"{path}: redundant job_filter variable found in templating.list")
+             if not tlist or tlist[0].get("name") != "Deployment":
+                 errors.append(f"{path}: missing Deployment variable at index 0 of templating.list")
              expected_job = "spanner-workers" if path.endswith("worker_insights.json") else "spanner"
              def check_exprs(obj):
                  if isinstance(obj, dict):
-                     if "expr" in obj and isinstance(obj["expr"], str) and has_missing_job_filter(obj["expr"], expected_job):
-                         errors.append(f"{path}: missing job=\"{expected_job}\" in expr: {obj['expr']}")
+                     if "expr" in obj and isinstance(obj["expr"], str):
+                         if has_missing_job_filter(obj["expr"], expected_job):
+                             errors.append(f"{path}: missing job=\"{expected_job}\" in expr: {obj['expr']}")
+                         if "spanner_omni_event_active" not in obj["expr"] and 'spanner_deployment="$Deployment"' not in obj["expr"]:
+                             errors.append(f"{path}: missing spanner_deployment=\"$Deployment\" in expr: {obj['expr']}")
                      for v in obj.values():
                          check_exprs(v)
                  elif isinstance(obj, list):

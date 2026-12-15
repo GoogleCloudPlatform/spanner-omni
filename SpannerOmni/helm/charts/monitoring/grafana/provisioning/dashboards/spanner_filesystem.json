@@ -132,7 +132,7 @@
               },
               "disableTextWrap": false,
               "editorMode": "builder",
-              "expr": "sum by(operation) (rate(filesystem_canonical_status_count{job=\"spanner\"}[$__rate_interval]))",
+              "expr": "sum by(operation) (rate(filesystem_canonical_status_count{job=\"spanner\", spanner_deployment=\"$Deployment\"}[$__rate_interval]))",
               "fullMetaSearch": false,
               "includeNullMetadata": false,
               "legendFormat": "__auto",
@@ -233,7 +233,7 @@
               },
               "disableTextWrap": false,
               "editorMode": "builder",
-              "expr": "sum by(type) (rate(filesystem_canonical_status_count{job=\"spanner\"}[$__rate_interval]))",
+              "expr": "sum by(type) (rate(filesystem_canonical_status_count{job=\"spanner\", spanner_deployment=\"$Deployment\"}[$__rate_interval]))",
               "fullMetaSearch": false,
               "includeNullMetadata": false,
               "legendFormat": "__auto",
@@ -330,7 +330,7 @@
             {
               "disableTextWrap": false,
               "editorMode": "builder",
-              "expr": "sum by(operation, status) (rate(filesystem_canonical_status_count{job=\"spanner\", status!=\"OK\"}[$__rate_interval]))",
+              "expr": "sum by(operation, status) (rate(filesystem_canonical_status_count{job=\"spanner\", spanner_deployment=\"$Deployment\", status!=\"OK\"}[$__rate_interval]))",
               "fullMetaSearch": false,
               "includeNullMetadata": false,
               "legendFormat": "__auto",
@@ -441,7 +441,7 @@
             {
               "disableTextWrap": false,
               "editorMode": "builder",
-              "expr": "histogram_quantile(0.5, sum by(le, operation) (delta(filesystem_latency_bucket{job=\"spanner\", type=\"LOCAL\"}[$__interval])))",
+              "expr": "histogram_quantile(0.5, sum by(le, operation) (delta(filesystem_latency_bucket{job=\"spanner\", spanner_deployment=\"$Deployment\", type=\"LOCAL\"}[$__interval])))",
               "format": "time_series",
               "fullMetaSearch": false,
               "includeNullMetadata": false,
@@ -539,7 +539,7 @@
             {
               "disableTextWrap": false,
               "editorMode": "builder",
-              "expr": "histogram_quantile(0.5, sum by(le, operation) (delta(filesystem_latency_bucket{job=\"spanner\", type=\"REMOTE\"}[$__interval])))",
+              "expr": "histogram_quantile(0.5, sum by(le, operation) (delta(filesystem_latency_bucket{job=\"spanner\", spanner_deployment=\"$Deployment\", type=\"REMOTE\"}[$__interval])))",
               "fullMetaSearch": false,
               "includeNullMetadata": false,
               "legendFormat": "__auto",
@@ -636,7 +636,7 @@
             {
               "disableTextWrap": false,
               "editorMode": "builder",
-              "expr": "histogram_quantile(0.9, sum by(le, operation) (delta(filesystem_latency_bucket{job=\"spanner\", type=\"LOCAL\"}[$__interval])))",
+              "expr": "histogram_quantile(0.9, sum by(le, operation) (delta(filesystem_latency_bucket{job=\"spanner\", spanner_deployment=\"$Deployment\", type=\"LOCAL\"}[$__interval])))",
               "fullMetaSearch": false,
               "includeNullMetadata": false,
               "legendFormat": "__auto",
@@ -736,7 +736,7 @@
             {
               "disableTextWrap": false,
               "editorMode": "builder",
-              "expr": "histogram_quantile(0.9, sum by(le, operation) (delta(filesystem_latency_bucket{job=\"spanner\", type=\"REMOTE\"}[$__interval])))",
+              "expr": "histogram_quantile(0.9, sum by(le, operation) (delta(filesystem_latency_bucket{job=\"spanner\", spanner_deployment=\"$Deployment\", type=\"REMOTE\"}[$__interval])))",
               "fullMetaSearch": false,
               "includeNullMetadata": false,
               "legendFormat": "__auto",
@@ -858,7 +858,7 @@
             {
               "disableTextWrap": false,
               "editorMode": "builder",
-              "expr": "histogram_quantile(0.99, sum by(le, operation) (delta(filesystem_latency_bucket{job=\"spanner\", type=\"LOCAL\"}[$__interval])))",
+              "expr": "histogram_quantile(0.99, sum by(le, operation) (delta(filesystem_latency_bucket{job=\"spanner\", spanner_deployment=\"$Deployment\", type=\"LOCAL\"}[$__interval])))",
               "fullMetaSearch": false,
               "includeNullMetadata": false,
               "legendFormat": "__auto",
@@ -955,7 +955,7 @@
             {
               "disableTextWrap": false,
               "editorMode": "builder",
-              "expr": "histogram_quantile(0.99, sum by(le, operation) (delta(filesystem_latency_bucket{job=\"spanner\", type=\"REMOTE\"}[$__interval])))",
+              "expr": "histogram_quantile(0.99, sum by(le, operation) (delta(filesystem_latency_bucket{job=\"spanner\", spanner_deployment=\"$Deployment\", type=\"REMOTE\"}[$__interval])))",
               "fullMetaSearch": false,
               "includeNullMetadata": false,
               "legendFormat": "__auto",
@@ -1066,7 +1066,7 @@
             {
               "disableTextWrap": false,
               "editorMode": "builder",
-              "expr": "sum by(operation) (rate(filesystem_throughput_sum{job=\"spanner\", type=\"LOCAL\"}[$__rate_interval]))",
+              "expr": "sum by(operation) (rate(filesystem_throughput_sum{job=\"spanner\", spanner_deployment=\"$Deployment\", type=\"LOCAL\"}[$__rate_interval]))",
               "fullMetaSearch": false,
               "includeNullMetadata": false,
               "legendFormat": "__auto",
@@ -1163,7 +1163,7 @@
             {
               "disableTextWrap": false,
               "editorMode": "builder",
-              "expr": "sum by(operation) (rate(filesystem_throughput_sum{job=\"spanner\", type=\"REMOTE\"}[$__rate_interval]))",
+              "expr": "sum by(operation) (rate(filesystem_throughput_sum{job=\"spanner\", spanner_deployment=\"$Deployment\", type=\"REMOTE\"}[$__rate_interval]))",
               "fullMetaSearch": false,
               "includeNullMetadata": false,
               "legendFormat": "__auto",
@@ -1261,7 +1261,7 @@
             {
               "disableTextWrap": false,
               "editorMode": "builder",
-              "expr": "histogram_quantile(0.5, sum by(le, operation) (delta(filesystem_throughput_bucket{job=\"spanner\", type=\"LOCAL\"}[$__interval])))",
+              "expr": "histogram_quantile(0.5, sum by(le, operation) (delta(filesystem_throughput_bucket{job=\"spanner\", spanner_deployment=\"$Deployment\", type=\"LOCAL\"}[$__interval])))",
               "fullMetaSearch": false,
               "includeNullMetadata": false,
               "legendFormat": "__auto",
@@ -1358,7 +1358,7 @@
             {
               "disableTextWrap": false,
               "editorMode": "builder",
-              "expr": "histogram_quantile(0.5, sum by(le, operation) (delta(filesystem_throughput_bucket{job=\"spanner\", type=\"REMOTE\"}[$__interval])))",
+              "expr": "histogram_quantile(0.5, sum by(le, operation) (delta(filesystem_throughput_bucket{job=\"spanner\", spanner_deployment=\"$Deployment\", type=\"REMOTE\"}[$__interval])))",
               "fullMetaSearch": false,
               "includeNullMetadata": false,
               "legendFormat": "__auto",
@@ -1455,7 +1455,7 @@
             {
               "disableTextWrap": false,
               "editorMode": "builder",
-              "expr": "histogram_quantile(0.9, sum by(le, operation) (delta(filesystem_throughput_bucket{job=\"spanner\", type=\"LOCAL\"}[$__interval])))",
+              "expr": "histogram_quantile(0.9, sum by(le, operation) (delta(filesystem_throughput_bucket{job=\"spanner\", spanner_deployment=\"$Deployment\", type=\"LOCAL\"}[$__interval])))",
               "fullMetaSearch": false,
               "includeNullMetadata": false,
               "legendFormat": "__auto",
@@ -1555,7 +1555,7 @@
             {
               "disableTextWrap": false,
               "editorMode": "builder",
-              "expr": "histogram_quantile(0.9, sum by(le, operation) (delta(filesystem_throughput_bucket{job=\"spanner\", type=\"REMOTE\"}[$__interval])))",
+              "expr": "histogram_quantile(0.9, sum by(le, operation) (delta(filesystem_throughput_bucket{job=\"spanner\", spanner_deployment=\"$Deployment\", type=\"REMOTE\"}[$__interval])))",
               "fullMetaSearch": false,
               "includeNullMetadata": false,
               "legendFormat": "__auto",
@@ -1666,7 +1666,7 @@
             {
               "disableTextWrap": false,
               "editorMode": "code",
-              "expr": "sum by(spanner_zone) (filesystem_size{job=\"spanner\", type=\"used\"}) * on(spanner_zone) group_left(capacity_gib) count_values by(spanner_zone) (\"capacity_gib\", round(sum by(spanner_zone) (filesystem_size{job=\"spanner\", type=\"total\"} @ end()) / 1024))",
+              "expr": "sum by(spanner_zone) (filesystem_size{job=\"spanner\", spanner_deployment=\"$Deployment\", type=\"used\"}) * on(spanner_zone) group_left(capacity_gib) count_values by(spanner_zone) (\"capacity_gib\", round(sum by(spanner_zone) (filesystem_size{job=\"spanner\", spanner_deployment=\"$Deployment\", type=\"total\"} @ end()) / 1024))",
               "fullMetaSearch": false,
               "includeNullMetadata": true,
               "legendFormat": "{{spanner_zone}}  [Capacity: {{capacity_gib}} GiB]",
@@ -1763,7 +1763,7 @@
             {
               "disableTextWrap": false,
               "editorMode": "code",
-              "expr": "(sum by(spanner_server) (filesystem_size{job=\"spanner\", type=\"used\"}) and on(spanner_server) topk(10, max_over_time(sum by(spanner_server) (filesystem_size{job=\"spanner\", type=\"used\"})[$__range:] @ end()))) * on(spanner_server) group_left(capacity_gib) count_values by(spanner_server) (\"capacity_gib\", round(sum by(spanner_server) (filesystem_size{job=\"spanner\", type=\"total\"} @ end()) / 1024))",
+              "expr": "(sum by(spanner_server) (filesystem_size{job=\"spanner\", spanner_deployment=\"$Deployment\", type=\"used\"}) and on(spanner_server) topk(10, max_over_time(sum by(spanner_server) (filesystem_size{job=\"spanner\", spanner_deployment=\"$Deployment\", type=\"used\"})[$__range:] @ end()))) * on(spanner_server) group_left(capacity_gib) count_values by(spanner_server) (\"capacity_gib\", round(sum by(spanner_server) (filesystem_size{job=\"spanner\", spanner_deployment=\"$Deployment\", type=\"total\"} @ end()) / 1024))",
               "fullMetaSearch": false,
               "includeNullMetadata": true,
               "legendFormat": "{{spanner_server}}  [Capacity: {{capacity_gib}} GiB]",
@@ -1784,7 +1784,30 @@
   "schemaVersion": 40,
   "tags": [],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "current": {},
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(up{job=\"spanner\"}, spanner_deployment)",
+        "includeAll": false,
+        "label": "Deployment",
+        "multi": false,
+        "name": "Deployment",
+        "options": [],
+        "query": {
+          "qryType": 1,
+          "query": "label_values(up{job=\"spanner\"}, spanner_deployment)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      }
+    ]
   },
   "time": {
     "from": "now-1h",
