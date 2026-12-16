@@ -23,17 +23,94 @@ data:
       scrape_interval: 10s
       evaluation_interval: 10s
     scrape_configs:
-      - job_name: 'spanner'
+      {{- $defaultScheme := "http" }}
+      {{- if eq ($.Values.global | default dict).insecureMode false }}
+        {{- $defaultScheme = "https" }}
+      {{- end }}
+      {{- $scrapeTargets := list (dict "job" "spanner" "path" "/metrics/targets") (dict "job" "spanner-workers" "path" "/metrics/targets/workers") }}
+      {{- if $.Values.prometheus.spannerDeployments }}
+      {{- $seenEndpoints := dict }}
+      {{- $seenNames := dict }}
+      {{- range $dep := $.Values.prometheus.spannerDeployments }}
+        {{- if hasKey $seenEndpoints $dep.discoveryEndpoint }}
+          {{- fail (printf "duplicate prometheus.spannerDeployments discoveryEndpoint: %s" $dep.discoveryEndpoint) }}
+        {{- end }}
+        {{- $_ := set $seenEndpoints $dep.discoveryEndpoint true }}
+        {{- if $dep.name }}
+          {{- if hasKey $seenNames $dep.name }}
+            {{- fail (printf "duplicate prometheus.spannerDeployments name: %s" $dep.name) }}
+          {{- end }}
+          {{- $_ := set $seenNames $dep.name true }}
+        {{- end }}
+      {{- end }}
+      {{- range $idx, $dep := $.Values.prometheus.spannerDeployments }}
+      {{- $depScheme := $dep.scheme | default $defaultScheme }}
+      {{- $depHost := regexReplaceAll ":[0-9]+$" $dep.discoveryEndpoint "" }}
+      {{- $depJobSuffix := printf "%d" $idx }}
+      {{- if $dep.name }}
+        {{- $depJobSuffix = printf "%d-%s" $idx $dep.name }}
+      {{- end }}
+      {{- range $target := $scrapeTargets }}
+      - job_name: {{ printf "%s-%s" $target.job $depJobSuffix | quote }}
         honor_labels: true
         metrics_path: '/metrics'
-        scheme: {{ if eq $.Values.global.insecureMode false }}https{{ else }}http{{ end }}
-        {{- if eq $.Values.global.insecureMode false }}
+        scheme: {{ $depScheme }}
+        {{- if eq $depScheme "https" }}
         tls_config:
           insecure_skip_verify: true
         {{- end }}
         http_sd_configs:
-          - url: "{{ if eq $.Values.global.insecureMode false }}https{{ else }}http{{ end }}://spanner-debug-console.{{ $.Release.Namespace }}.svc.cluster.local:15012/metrics/targets"
-            {{- if eq $.Values.global.insecureMode false }}
+          - url: {{ printf "%s://%s%s" $depScheme $dep.discoveryEndpoint $target.path | quote }}
+            {{- if eq $depScheme "https" }}
+            tls_config:
+              insecure_skip_verify: true
+            {{- end }}
+            refresh_interval: 30s
+        relabel_configs:
+         - target_label: job
+           replacement: {{ $target.job | quote }}
+           action: replace
+         - source_labels: [__address__]
+           regex: 'localhost:(.*)'
+           target_label: __address__
+           replacement: '{{ $depHost }}:${1}'
+           action: replace
+         {{- if $dep.name }}
+         - target_label: spanner_deployment
+           replacement: {{ $dep.name | quote }}
+           action: replace
+         {{- else }}
+         - source_labels: [spanner_deployment]
+           regex: '^$'
+           target_label: spanner_deployment
+           replacement: 'spanner-omni'
+           action: replace
+         {{- end }}
+        metric_relabel_configs:
+         {{- if $dep.name }}
+         - target_label: spanner_deployment
+           replacement: {{ $dep.name | quote }}
+           action: replace
+         {{- end }}
+         - regex: 'instance'
+           action: labeldrop
+      {{- end }}
+      {{- end }}
+      {{- else }}
+      {{- $defaultEndpoint := $.Values.prometheus.spannerServiceEndpoint | default (printf "spanner-debug-console.%s.svc.cluster.local:15012" $.Release.Namespace) }}
+      {{- $defaultHost := regexReplaceAll ":[0-9]+$" $defaultEndpoint "" }}
+      {{- range $target := $scrapeTargets }}
+      - job_name: '{{ $target.job }}'
+        honor_labels: true
+        metrics_path: '/metrics'
+        scheme: {{ $defaultScheme }}
+        {{- if eq $defaultScheme "https" }}
+        tls_config:
+          insecure_skip_verify: true
+        {{- end }}
+        http_sd_configs:
+          - url: "{{ $defaultScheme }}://{{ $defaultEndpoint }}{{ $target.path }}"
+            {{- if eq $defaultScheme "https" }}
             tls_config:
               insecure_skip_verify: true
             {{- end }}
@@ -42,35 +119,18 @@ data:
          - source_labels: [__address__]
            regex: 'localhost:(.*)'
            target_label: __address__
-           replacement: 'spanner-debug-console.{{ $.Release.Namespace }}.svc.cluster.local:${1}'
+           replacement: '{{ $defaultHost }}:${1}'
+           action: replace
+         - source_labels: [spanner_deployment]
+           regex: '^$'
+           target_label: spanner_deployment
+           replacement: 'spanner-omni'
            action: replace
         metric_relabel_configs:
          - regex: 'instance'
            action: labeldrop
-      - job_name: 'spanner-workers'
-        honor_labels: true
-        metrics_path: '/metrics'
-        scheme: {{ if eq $.Values.global.insecureMode false }}https{{ else }}http{{ end }}
-        {{- if eq $.Values.global.insecureMode false }}
-        tls_config:
-          insecure_skip_verify: true
-        {{- end }}
-        http_sd_configs:
-          - url: "{{ if eq $.Values.global.insecureMode false }}https{{ else }}http{{ end }}://spanner-debug-console.{{ $.Release.Namespace }}.svc.cluster.local:15012/metrics/targets/workers"
-            {{- if eq $.Values.global.insecureMode false }}
-            tls_config:
-              insecure_skip_verify: true
-            {{- end }}
-            refresh_interval: 30s
-        relabel_configs:
-         - source_labels: [__address__]
-           regex: 'localhost:(.*)'
-           target_label: __address__
-           replacement: 'spanner-debug-console.{{ $.Release.Namespace }}.svc.cluster.local:${1}'
-           action: replace
-        metric_relabel_configs:
-         - regex: 'instance'
-           action: labeldrop
+      {{- end }}
+      {{- end }}
       {{- if $.Values.prometheus.enablePushgateway }}
       - job_name: 'prometheus-pushgateway'
         honor_labels: true

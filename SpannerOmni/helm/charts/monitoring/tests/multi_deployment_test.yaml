@@ -1,0 +1,150 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+suite: Multi-Deployment Monitoring Tests
+templates:
+  - templates/prometheus/config.yaml
+
+tests:
+  - it: should render fallback spanner_deployment relabel rule in single-deployment mode
+    release:
+      namespace: spanner-ns
+    set:
+      global:
+        insecureMode: true
+    asserts:
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: "job_name: 'spanner'"
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: "job_name: 'spanner-workers'"
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: "source_labels: \\[spanner_deployment\\]\\s+regex: '\\^\\$'\\s+target_label: spanner_deployment\\s+replacement: 'spanner-omni'"
+
+  - it: should honor prometheus.spannerServiceEndpoint in single-deployment mode
+    set:
+      global:
+        insecureMode: false
+      prometheus:
+        spannerServiceEndpoint: "custom-spanner.example.com:15012"
+    asserts:
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: 'url: "https://custom-spanner\.example\.com:15012/metrics/targets"'
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: 'url: "https://custom-spanner\.example\.com:15012/metrics/targets/workers"'
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: "replacement: 'custom-spanner\\.example\\.com:\\$\\{1\\}'"
+
+  - it: should render per-deployment scrape configs in standalone multi-deployment mode
+    set:
+      prometheus:
+        spannerDeployments:
+          - name: prod-us
+            discoveryEndpoint: "spanner-debug-console.prod-ns.svc.cluster.local:15012"
+            scheme: https
+          - discoveryEndpoint: "spanner-debug-console.staging-ns.svc.cluster.local:15012"
+            scheme: http
+    asserts:
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: 'job_name: "spanner-0-prod-us"'
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: 'job_name: "spanner-workers-0-prod-us"'
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: 'url: "https://spanner-debug-console\.prod-ns\.svc\.cluster\.local:15012/metrics/targets"'
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: 'target_label: spanner_deployment\s+replacement: "prod-us"'
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: 'metric_relabel_configs:\s+- target_label: spanner_deployment\s+replacement: "prod-us"\s+action: replace'
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: 'job_name: "spanner-1"'
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: 'job_name: "spanner-workers-1"'
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: 'url: "http://spanner-debug-console\.staging-ns\.svc\.cluster\.local:15012/metrics/targets"'
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: "source_labels: \\[spanner_deployment\\]\\s+regex: '\\^\\$'\\s+target_label: spanner_deployment\\s+replacement: 'spanner-omni'"
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: 'target_label: job\s+replacement: "spanner"'
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: 'target_label: job\s+replacement: "spanner-workers"'
+
+  - it: should default omitted scheme to http when global.insecureMode is unset
+    set:
+      prometheus:
+        spannerDeployments:
+          - name: dev
+            discoveryEndpoint: "spanner-debug-console.dev.svc.cluster.local:15012"
+    asserts:
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: "scheme: http"
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: 'url: "http://spanner-debug-console\.dev\.svc\.cluster\.local:15012/metrics/targets"'
+
+  - it: should default omitted scheme to https when global.insecureMode is false
+    set:
+      global:
+        insecureMode: false
+      prometheus:
+        spannerDeployments:
+          - name: prod
+            discoveryEndpoint: "spanner-debug-console.prod.svc.cluster.local:15012"
+    asserts:
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: "scheme: https"
+      - matchRegex:
+          path: data["prometheus.yml"]
+          pattern: 'url: "https://spanner-debug-console\.prod\.svc\.cluster\.local:15012/metrics/targets"'
+
+  - it: should fail when duplicate discoveryEndpoint values are provided
+    set:
+      prometheus:
+        spannerDeployments:
+          - name: dep-a
+            discoveryEndpoint: "spanner.ns.svc.cluster.local:15012"
+          - name: dep-b
+            discoveryEndpoint: "spanner.ns.svc.cluster.local:15012"
+    asserts:
+      - failedTemplate:
+          errorMessage: "duplicate prometheus.spannerDeployments discoveryEndpoint: spanner.ns.svc.cluster.local:15012"
+
+  - it: should fail when duplicate non-empty name values are provided
+    set:
+      prometheus:
+        spannerDeployments:
+          - name: prod
+            discoveryEndpoint: "spanner-a.ns.svc.cluster.local:15012"
+          - name: prod
+            discoveryEndpoint: "spanner-b.ns.svc.cluster.local:15012"
+    asserts:
+      - failedTemplate:
+          errorMessage: "duplicate prometheus.spannerDeployments name: prod"

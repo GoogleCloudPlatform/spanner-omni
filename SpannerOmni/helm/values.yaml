@@ -181,6 +181,10 @@ storage:
 skipPrepareUpgrade: false
 
 deployment:
+  # Name of the Spanner Omni deployment. Defaults to the chart name if empty.
+  # Set a distinct name per deployment when sharing a monitoring stack across
+  # multiple deployments.
+  name: ""
   # Custom configurations to be appended to spanner.cfg in the default spanner-config ConfigMap.
   # You can copy-paste properties here or pass a configuration file using `--set-file deployment.spannerConfig=path/to/spanner.cfg`.
   # Note: This cannot be set simultaneously with deployment.featureFlagsConfigMap.
