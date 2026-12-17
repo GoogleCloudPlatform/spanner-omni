@@ -122,7 +122,7 @@
           },
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "sum by(spanner_server) (true_time_is_available{job=\"spanner\"})",
+          "expr": "sum by(spanner_server) (true_time_is_available{job=\"spanner\", spanner_deployment=\"$Deployment\"})",
           "fullMetaSearch": false,
           "includeNullMetadata": false,
           "legendFormat": "{{spanner_server}}",
@@ -219,7 +219,7 @@
         {
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "histogram_quantile(0.99, sum by(spanner_server, le) (delta(true_time_drift_bucket{job=\"spanner\"}[5m])))",
+          "expr": "histogram_quantile(0.99, sum by(spanner_server, le) (delta(true_time_drift_bucket{job=\"spanner\", spanner_deployment=\"$Deployment\"}[5m])))",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "legendFormat": "{{spanner_server}}",
@@ -316,7 +316,7 @@
         {
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "histogram_quantile(0.99, sum by(spanner_server, le) (delta(true_time_interval_uncertainty_bucket{job=\"spanner\"}[5m])))",
+          "expr": "histogram_quantile(0.99, sum by(spanner_server, le) (delta(true_time_interval_uncertainty_bucket{job=\"spanner\", spanner_deployment=\"$Deployment\"}[5m])))",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "legendFormat": "{{spanner_server}}",
@@ -412,7 +412,7 @@
         {
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "vm_migration_count{job=\"spanner\"}",
+          "expr": "vm_migration_count{job=\"spanner\", spanner_deployment=\"$Deployment\"}",
           "fullMetaSearch": false,
           "includeNullMetadata": false,
           "legendFormat": "{{spanner_server}}",
@@ -508,7 +508,7 @@
         {
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "sum by(spanner_server) (rate(sla_tester_violation_count{job=\"spanner\"}[5m]))",
+          "expr": "sum by(spanner_server) (rate(sla_tester_violation_count{job=\"spanner\", spanner_deployment=\"$Deployment\"}[5m]))",
           "fullMetaSearch": false,
           "includeNullMetadata": false,
           "legendFormat": "__auto",
@@ -604,7 +604,7 @@
         {
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "sum by(spanner_server) (sla_tester_is_violator{job=\"spanner\"})",
+          "expr": "sum by(spanner_server) (sla_tester_is_violator{job=\"spanner\", spanner_deployment=\"$Deployment\"})",
           "fullMetaSearch": false,
           "includeNullMetadata": false,
           "legendFormat": "{{spanner_server}}",
@@ -621,7 +621,30 @@
   "schemaVersion": 40,
   "tags": [],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "current": {},
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(up{job=\"spanner\"}, spanner_deployment)",
+        "includeAll": false,
+        "label": "Deployment",
+        "multi": false,
+        "name": "Deployment",
+        "options": [],
+        "query": {
+          "qryType": 1,
+          "query": "label_values(up{job=\"spanner\"}, spanner_deployment)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "regex": "",
+        "sort": 1,
+        "type": "query"
+      }
+    ]
   },
   "time": {
     "from": "now-3h",

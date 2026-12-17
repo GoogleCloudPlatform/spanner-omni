@@ -28,6 +28,12 @@ tests:
       - matchRegex:
           path: data["backups_and_restores.json"]
           pattern: '"expr":\s*"[^"]*job=\\"spanner\\"'
+      - matchRegex:
+          path: data["backups_and_restores.json"]
+          pattern: '"name":\s*"Deployment"'
+      - matchRegex:
+          path: data["backups_and_restores.json"]
+          pattern: '"expr":\s*"[^\n]*spanner_deployment=\\"\$Deployment\\"'
       - notMatchRegex:
           path: data["backups_and_restores.json"]
           pattern: '"name":\s*"job_filter"'
@@ -42,6 +48,12 @@ tests:
       - matchRegex:
           path: data["compactions.json"]
           pattern: '"expr":\s*"[^"]*job=\\"spanner\\"'
+      - matchRegex:
+          path: data["compactions.json"]
+          pattern: '"name":\s*"Deployment"'
+      - matchRegex:
+          path: data["compactions.json"]
+          pattern: '"expr":\s*"[^\n]*spanner_deployment=\\"\$Deployment\\"'
       - notMatchRegex:
           path: data["compactions.json"]
           pattern: '"name":\s*"job_filter"'
@@ -56,6 +68,12 @@ tests:
       - matchRegex:
           path: data["deployment_insights.json"]
           pattern: '"expr":\s*"[^"]*job=\\"spanner\\"'
+      - matchRegex:
+          path: data["deployment_insights.json"]
+          pattern: '"name":\s*"Deployment"'
+      - matchRegex:
+          path: data["deployment_insights.json"]
+          pattern: '"expr":\s*"[^\n]*spanner_deployment=\\"\$Deployment\\"'
       - notMatchRegex:
           path: data["deployment_insights.json"]
           pattern: '"name":\s*"job_filter"'
@@ -70,6 +88,12 @@ tests:
       - matchRegex:
           path: data["grpc.json"]
           pattern: '"expr":\s*"[^"]*job=\\"spanner\\"'
+      - matchRegex:
+          path: data["grpc.json"]
+          pattern: '"name":\s*"Deployment"'
+      - matchRegex:
+          path: data["grpc.json"]
+          pattern: '"expr":\s*"[^\n]*spanner_deployment=\\"\$Deployment\\"'
       - notMatchRegex:
           path: data["grpc.json"]
           pattern: '"name":\s*"job_filter"'
@@ -84,6 +108,12 @@ tests:
       - matchRegex:
           path: data["overview.json"]
           pattern: '"expr":\s*"[^"]*job=\\"spanner\\"'
+      - matchRegex:
+          path: data["overview.json"]
+          pattern: '"name":\s*"Deployment"'
+      - matchRegex:
+          path: data["overview.json"]
+          pattern: '"expr":\s*"[^\n]*spanner_deployment=\\"\$Deployment\\"'
       - notMatchRegex:
           path: data["overview.json"]
           pattern: '"name":\s*"job_filter"'
@@ -98,6 +128,12 @@ tests:
       - matchRegex:
           path: data["shared_log.json"]
           pattern: '"expr":\s*"[^"]*job=\\"spanner\\"'
+      - matchRegex:
+          path: data["shared_log.json"]
+          pattern: '"name":\s*"Deployment"'
+      - matchRegex:
+          path: data["shared_log.json"]
+          pattern: '"expr":\s*"[^\n]*spanner_deployment=\\"\$Deployment\\"'
       - notMatchRegex:
           path: data["shared_log.json"]
           pattern: '"name":\s*"job_filter"'
@@ -112,6 +148,12 @@ tests:
       - matchRegex:
           path: data["spanner_filesystem.json"]
           pattern: '"expr":\s*"[^"]*job=\\"spanner\\"'
+      - matchRegex:
+          path: data["spanner_filesystem.json"]
+          pattern: '"name":\s*"Deployment"'
+      - matchRegex:
+          path: data["spanner_filesystem.json"]
+          pattern: '"expr":\s*"[^\n]*spanner_deployment=\\"\$Deployment\\"'
       - notMatchRegex:
           path: data["spanner_filesystem.json"]
           pattern: '"name":\s*"job_filter"'
@@ -126,6 +168,12 @@ tests:
       - matchRegex:
           path: data["splits_merges_moves.json"]
           pattern: '"expr":\s*"[^"]*job=\\"spanner\\"'
+      - matchRegex:
+          path: data["splits_merges_moves.json"]
+          pattern: '"name":\s*"Deployment"'
+      - matchRegex:
+          path: data["splits_merges_moves.json"]
+          pattern: '"expr":\s*"[^\n]*spanner_deployment=\\"\$Deployment\\"'
       - notMatchRegex:
           path: data["splits_merges_moves.json"]
           pattern: '"name":\s*"job_filter"'
@@ -140,6 +188,12 @@ tests:
       - matchRegex:
           path: data["system_insights.json"]
           pattern: '"expr":\s*"[^"]*job=\\"spanner\\"'
+      - matchRegex:
+          path: data["system_insights.json"]
+          pattern: '"name":\s*"Deployment"'
+      - matchRegex:
+          path: data["system_insights.json"]
+          pattern: '"expr":\s*"[^\n]*spanner_deployment=\\"\$Deployment\\"'
       - notMatchRegex:
           path: data["system_insights.json"]
           pattern: '"name":\s*"job_filter"'
@@ -154,6 +208,12 @@ tests:
       - matchRegex:
           path: data["tablets.json"]
           pattern: '"expr":\s*"[^"]*job=\\"spanner\\"'
+      - matchRegex:
+          path: data["tablets.json"]
+          pattern: '"name":\s*"Deployment"'
+      - matchRegex:
+          path: data["tablets.json"]
+          pattern: '"expr":\s*"[^\n]*spanner_deployment=\\"\$Deployment\\"'
       - notMatchRegex:
           path: data["tablets.json"]
           pattern: '"name":\s*"job_filter"'
@@ -168,6 +228,12 @@ tests:
       - matchRegex:
           path: data["truetime.json"]
           pattern: '"expr":\s*"[^"]*job=\\"spanner\\"'
+      - matchRegex:
+          path: data["truetime.json"]
+          pattern: '"name":\s*"Deployment"'
+      - matchRegex:
+          path: data["truetime.json"]
+          pattern: '"expr":\s*"[^\n]*spanner_deployment=\\"\$Deployment\\"'
       - notMatchRegex:
           path: data["truetime.json"]
           pattern: '"name":\s*"job_filter"'
@@ -182,6 +248,12 @@ tests:
       - matchRegex:
           path: data["worker_insights.json"]
           pattern: '"expr":\s*"[^"]*job=\\"spanner-workers\\"'
+      - matchRegex:
+          path: data["worker_insights.json"]
+          pattern: '"name":\s*"Deployment"'
+      - matchRegex:
+          path: data["worker_insights.json"]
+          pattern: '"expr":\s*"[^\n]*spanner_deployment=\\"\$Deployment\\"'
       - notMatchRegex:
           path: data["worker_insights.json"]
           pattern: '"name":\s*"job_filter"'
