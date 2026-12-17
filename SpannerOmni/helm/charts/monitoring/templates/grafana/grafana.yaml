@@ -34,7 +34,7 @@ data:
                "uid": "prometheus",
                "orgId": 1,
                "type": "prometheus",
-               "url": "http://prometheus-service.monitoring.svc:9090",
+               "url": "http://prometheus-service.{{ $.Values.namespace | default "monitoring" }}.svc:9090",
                "version": 1
             }
         ]
