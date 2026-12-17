@@ -1,0 +1,115 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+suite: Monitoring Multi-Tenancy Tests
+templates:
+  - templates/prometheus/config.yaml
+  - templates/prometheus/roles.yaml
+
+tests:
+  - it: should preserve default RBAC name and scope pod scraping in default single-tenant mode
+    release: { name: spanner-omni, namespace: spanner-ns }
+    set:
+      global.insecureMode: true
+    asserts:
+      - template: templates/prometheus/config.yaml
+        matchRegex:
+          path: data["prometheus.yml"]
+          pattern: '(?s)job_name: ''kubernetes-pods''.*namespaces:\s+names:\s+- "spanner-ns"\s+- "monitoring"\s+relabel_configs:'
+      - template: templates/prometheus/roles.yaml
+        documentIndex: 0
+        equal: { path: metadata.name, value: spanner-omni-services-reader }
+      - template: templates/prometheus/roles.yaml
+        documentIndex: 1
+        equal: { path: metadata.name, value: spanner-omni-services-reader }
+      - template: templates/prometheus/roles.yaml
+        documentIndex: 1
+        equal: { path: roleRef.name, value: spanner-omni-services-reader }
+
+  - it: should namespace RBAC and scope pod scraping for custom monitoring namespace
+    release: { name: spanner-omni, namespace: omni-a }
+    set:
+      global.insecureMode: true
+      namespace: monitoring-a
+    asserts:
+      - template: templates/prometheus/config.yaml
+        matchRegex:
+          path: data["prometheus.yml"]
+          pattern: '(?s)job_name: ''kubernetes-pods''.*namespaces:\s+names:\s+- "omni-a"\s+- "monitoring-a"\s+relabel_configs:'
+      - template: templates/prometheus/roles.yaml
+        documentIndex: 0
+        equal: { path: metadata.name, value: spanner-omni-monitoring-a-services-reader }
+      - template: templates/prometheus/roles.yaml
+        documentIndex: 1
+        equal: { path: metadata.name, value: spanner-omni-monitoring-a-services-reader }
+      - template: templates/prometheus/roles.yaml
+        documentIndex: 1
+        equal: { path: roleRef.name, value: spanner-omni-monitoring-a-services-reader }
+      - template: templates/prometheus/roles.yaml
+        documentIndex: 1
+        equal: { path: "subjects[0].namespace", value: monitoring-a }
+
+  - it: should deduplicate scrape namespaces when release and monitoring namespaces match
+    release: { name: spanner-omni, namespace: omni-a }
+    set:
+      namespace: omni-a
+    asserts:
+      - template: templates/prometheus/config.yaml
+        matchRegex:
+          path: data["prometheus.yml"]
+          pattern: '(?s)job_name: ''kubernetes-pods''.*namespaces:\s+names:\s+- "omni-a"\s+relabel_configs:'
+      - template: templates/prometheus/roles.yaml
+        documentIndex: 0
+        equal: { path: metadata.name, value: spanner-omni-omni-a-services-reader }
+
+  - it: should auto-include in-cluster spannerDeployments namespaces without global
+    release: { name: monitoring, namespace: monitoring-shared }
+    set:
+      namespace: monitoring-shared
+      prometheus.spannerDeployments:
+        - name: prod-us
+          discoveryEndpoint: "spanner-debug-console.prod-ns.svc.cluster.local:15012"
+        - discoveryEndpoint: "spanner-debug-console.staging-ns.svc:15012"
+        - discoveryEndpoint: "spanner.example.com:15012"
+        - discoveryEndpoint: "[2001:db8::1]:15012"
+    asserts:
+      - template: templates/prometheus/config.yaml
+        matchRegex:
+          path: data["prometheus.yml"]
+          pattern: '(?s)job_name: ''kubernetes-pods''.*namespaces:\s+names:\s+- "monitoring-shared"\s+- "prod-ns"\s+- "staging-ns"\s+relabel_configs:'
+
+  - it: should auto-include in-cluster spannerServiceEndpoint namespace
+    release: { name: monitoring, namespace: monitoring-a }
+    set:
+      namespace: monitoring-a
+      prometheus.spannerServiceEndpoint: "spanner-debug-console.omni-a.svc:15012"
+    asserts:
+      - template: templates/prometheus/config.yaml
+        matchRegex:
+          path: data["prometheus.yml"]
+          pattern: '(?s)job_name: ''kubernetes-pods''.*namespaces:\s+names:\s+- "monitoring-a"\s+- "omni-a"\s+relabel_configs:'
+
+  - it: should allow explicit podScrapeNamespaces to override auto-derived namespaces
+    release: { name: monitoring, namespace: monitoring-shared }
+    set:
+      namespace: monitoring-shared
+      prometheus.podScrapeNamespaces: [monitoring-shared, custom-ns]
+      prometheus.spannerDeployments:
+        - name: prod-us
+          discoveryEndpoint: "spanner-debug-console.prod-ns.svc.cluster.local:15012"
+    asserts:
+      - template: templates/prometheus/config.yaml
+        matchRegex:
+          path: data["prometheus.yml"]
+          pattern: '(?s)job_name: ''kubernetes-pods''.*namespaces:\s+names:\s+- "monitoring-shared"\s+- "custom-ns"\s+relabel_configs:'

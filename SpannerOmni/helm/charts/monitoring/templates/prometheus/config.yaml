@@ -144,6 +144,25 @@ data:
         honor_labels: true
         kubernetes_sd_configs:
           - role: pod
+            {{- $prom := $.Values.prometheus }}
+            {{- $scrapeNs := $prom.podScrapeNamespaces | default list }}
+            {{- if empty $scrapeNs }}
+              {{- $scrapeNs = list $.Release.Namespace ($.Values.namespace | default "monitoring") }}
+              {{- $endpoints := list }}
+              {{- range $prom.spannerDeployments }}{{- $endpoints = append $endpoints (.discoveryEndpoint | default "") }}{{- end }}
+              {{- if and (empty $prom.spannerDeployments) $prom.spannerServiceEndpoint }}{{- $endpoints = list $prom.spannerServiceEndpoint }}{{- end }}
+              {{- range $endpoints }}
+                {{- $parts := splitList "." (regexReplaceAll ":[0-9]+$" . "") }}
+                {{- if and (ge (len $parts) 3) (index $parts 0) (eq (index $parts 2) "svc") (regexMatch "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$" (index $parts 1)) }}
+                  {{- $scrapeNs = append $scrapeNs (index $parts 1) }}
+                {{- end }}
+              {{- end }}
+            {{- end }}
+            namespaces:
+              names:
+                {{- range (uniq $scrapeNs) }}
+                - {{ . | quote }}
+                {{- end }}
         relabel_configs:
           - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
             action: keep

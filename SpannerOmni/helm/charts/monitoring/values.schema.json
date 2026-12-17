@@ -74,6 +74,12 @@
             "required": ["discoveryEndpoint"]
           }
         },
+        "podScrapeNamespaces": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "enableCadvisorScrapeJob": {
           "type": "boolean"
         },

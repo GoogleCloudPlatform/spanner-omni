@@ -35,6 +35,9 @@ prometheus:
   #     discoveryEndpoint: "spanner-debug-console.prod-ns.svc.cluster.local:15012"
   #     scheme: "https"  # Optional ("http" or "https"); defaults from global.insecureMode
   spannerDeployments: []
+  # Optional list of namespaces to scrape in the kubernetes-pods job. When empty,
+  # defaults to the release, monitoring, and configured in-cluster Spanner namespaces.
+  podScrapeNamespaces: []
   enableCadvisorScrapeJob: false
   enableKubeletScrapeJob: false
   enablePushgateway: false
