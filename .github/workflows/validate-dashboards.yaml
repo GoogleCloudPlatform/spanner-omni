@@ -250,6 +250,11 @@ jobs:
                      expr = d.get("model", {}).get("expr", "")
                      if expr and has_missing_job_filter(expr):
                          errors.append(f"{alert_file} [{rule.get('title')}]: missing job=\"spanner\" in expr: {expr}")
+                     if expr and re.search(r"\b(sum|avg|max|min|count|quantile|topk|bottomk)\b", expr) and "spanner_deployment" not in expr:
+                         errors.append(f"{alert_file} [{rule.get('title')}]: aggregating expr missing spanner_deployment: {expr}")
+                 summary = rule.get("annotations", {}).get("summary", "")
+                 if "$labels.spanner_deployment" not in summary:
+                     errors.append(f"{alert_file} [{rule.get('title')}]: summary missing $labels.spanner_deployment")
 
          if errors:
              for err in errors:

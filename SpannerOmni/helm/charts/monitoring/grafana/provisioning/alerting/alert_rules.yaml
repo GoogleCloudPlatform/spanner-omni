@@ -29,7 +29,7 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "More than 5% of Spanner pods unhealthy"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}More than 5% of Spanner pods unhealthy"
           description: "More than 5% of Spanner Omni nodes are failing health checks across the deployment."
         data:
           - refId: A
@@ -40,7 +40,7 @@ groups:
             model:
               editorMode: code
               expr: |-
-                1 - avg(up{job="spanner"})
+                1 - avg by (spanner_deployment) (up{job="spanner"})
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -81,7 +81,7 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "TrueTime unavailable across multiple servers"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}TrueTime unavailable across multiple servers"
           description: "TrueTime service is reporting unavailable on more than 1 server across the deployment."
         data:
           - refId: A
@@ -92,7 +92,7 @@ groups:
             model:
               editorMode: code
               expr: |-
-                count(true_time_is_available{job="spanner"} == 0)
+                count by (spanner_deployment) (true_time_is_available{job="spanner"} == 0)
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -133,7 +133,7 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "Clock SLA violation detected"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}Clock SLA violation detected"
           description: "TSC clock SLA violation or non-zero violation rate observed on one or more VMs."
         data:
           - refId: A
@@ -185,7 +185,7 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "Unassigned tablets in zone"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}Unassigned tablets in zone"
           description: "There are unassigned Spanner tablets in a zone for more than 10 minutes."
         data:
           - refId: A
@@ -196,7 +196,7 @@ groups:
             model:
               editorMode: code
               expr: |-
-                sum by (spanner_zone) (spanner_zonemaster_unassigned_tablets_by_database_and_type{job="spanner"})
+                sum by (spanner_deployment, spanner_zone) (spanner_zonemaster_unassigned_tablets_by_database_and_type{job="spanner"})
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -237,7 +237,7 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "High percentage of tablets in booting state"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}High percentage of tablets in booting state"
           description: "More than 5% of Paxos tablets are in booting state in a zone for over 10 minutes."
         data:
           - refId: A
@@ -248,7 +248,7 @@ groups:
             model:
               editorMode: code
               expr: |-
-                (sum by (spanner_zone) (spanner_paxos_tablet_count{job="spanner", paxos_state="Booting"}) / sum by (spanner_zone) (spanner_paxos_tablet_count{job="spanner"}))
+                (sum by (spanner_deployment, spanner_zone) (spanner_paxos_tablet_count{job="spanner", paxos_state="Booting"}) / sum by (spanner_deployment, spanner_zone) (spanner_paxos_tablet_count{job="spanner"}))
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -294,7 +294,7 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "Paxos replication delay high in zone"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}Paxos replication delay high in zone"
           description: "P90 Paxos replication delay for a zone is >3x the median P90 across all zones (with >1s floor)."
         data:
           - refId: A
@@ -305,14 +305,14 @@ groups:
             model:
               editorMode: code
               expr: |-
-                histogram_quantile(0.90, sum by (le, spanner_zone) (rate(spanner_paxos_replication_delay_distribution_bucket{job="spanner"}[5m])))
-                > on() group_left() (
-                  3 * quantile(0.5,
-                    histogram_quantile(0.90, sum by (le, spanner_zone) (rate(spanner_paxos_replication_delay_distribution_bucket{job="spanner"}[5m])))
+                histogram_quantile(0.90, sum by (le, spanner_deployment, spanner_zone) (rate(spanner_paxos_replication_delay_distribution_bucket{job="spanner"}[5m])))
+                > on(spanner_deployment) group_left() (
+                  3 * quantile by (spanner_deployment) (0.5,
+                    histogram_quantile(0.90, sum by (le, spanner_deployment, spanner_zone) (rate(spanner_paxos_replication_delay_distribution_bucket{job="spanner"}[5m])))
                   )
                 )
                 and (
-                  histogram_quantile(0.90, sum by (le, spanner_zone) (rate(spanner_paxos_replication_delay_distribution_bucket{job="spanner"}[5m]))) > 1.0
+                  histogram_quantile(0.90, sum by (le, spanner_deployment, spanner_zone) (rate(spanner_paxos_replication_delay_distribution_bucket{job="spanner"}[5m]))) > 1.0
                 )
               instant: true
               intervalMs: 1000
@@ -354,7 +354,7 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "TrueTime high uncertainty interval"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}TrueTime high uncertainty interval"
           description: "TrueTime uncertainty interval P90 exceeds 1s (1,000,000 microseconds)."
         data:
           - refId: A
@@ -365,7 +365,7 @@ groups:
             model:
               editorMode: code
               expr: |-
-                histogram_quantile(0.90, sum by (le) (rate(true_time_interval_uncertainty_bucket{job="spanner"}[5m])))
+                histogram_quantile(0.90, sum by (le, spanner_deployment) (rate(true_time_interval_uncertainty_bucket{job="spanner"}[5m])))
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -406,7 +406,7 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "Spanner read API latency high"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}Spanner read API latency high"
           description: "Spanner read API request latency P90 exceeds 50ms for 5 minutes."
         data:
           - refId: A
@@ -417,7 +417,7 @@ groups:
             model:
               editorMode: code
               expr: |-
-                histogram_quantile(0.90, sum by (le) (rate(spanner_api_request_latencies_bucket{job="spanner", method=~".*ExecuteSql|.*ExecuteStreamingSql|.*Read|.*StreamingRead"}[1m])))
+                histogram_quantile(0.90, sum by (le, spanner_deployment) (rate(spanner_api_request_latencies_bucket{job="spanner", method=~".*ExecuteSql|.*ExecuteStreamingSql|.*Read|.*StreamingRead"}[1m])))
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -458,7 +458,7 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "Spanner write API latency high"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}Spanner write API latency high"
           description: "Spanner write API request latency P90 exceeds 100ms for 5 minutes."
         data:
           - refId: A
@@ -469,7 +469,7 @@ groups:
             model:
               editorMode: code
               expr: |-
-                histogram_quantile(0.90, sum by (le) (rate(spanner_api_request_latencies_bucket{job="spanner", method=~".*Commit|.*BatchWrite|.*ExecuteBatchDml"}[1m])))
+                histogram_quantile(0.90, sum by (le, spanner_deployment) (rate(spanner_api_request_latencies_bucket{job="spanner", method=~".*Commit|.*BatchWrite|.*ExecuteBatchDml"}[1m])))
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -510,7 +510,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Transaction lock wait time high"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}Transaction lock wait time high"
           description: "Average transaction lock wait time exceeds 50ms due to key lock contention on span server."
         data:
           - refId: A
@@ -521,7 +521,7 @@ groups:
             model:
               editorMode: code
               expr: |-
-                sum(rate(spanner_total_lock_wait_time{job="spanner"}[5m])) / sum(rate(spanner_api_request_count{job="spanner"}[5m]))
+                sum by (spanner_deployment) (rate(spanner_total_lock_wait_time{job="spanner"}[5m])) / sum by (spanner_deployment) (rate(spanner_api_request_count{job="spanner"}[5m]))
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -562,7 +562,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "SpanHostFS write latency high"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}SpanHostFS write latency high"
           description: "SpanHostFS storage disk fsync P90 latency exceeds 40ms."
         data:
           - refId: A
@@ -573,7 +573,7 @@ groups:
             model:
               editorMode: code
               expr: |-
-                histogram_quantile(0.90, sum by (le) (rate(filesystem_latency_bucket{job="spanner", operation="Flush"}[5m])))
+                histogram_quantile(0.90, sum by (le, spanner_deployment) (rate(filesystem_latency_bucket{job="spanner", operation="Flush"}[5m])))
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -614,7 +614,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "SpanHostFS read latency high"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}SpanHostFS read latency high"
           description: "SpanHostFS storage disk read P90 latency exceeds 20ms."
         data:
           - refId: A
@@ -625,7 +625,7 @@ groups:
             model:
               editorMode: code
               expr: |-
-                histogram_quantile(0.90, sum by (le) (rate(filesystem_latency_bucket{job="spanner", operation=~"PRead|Read"}[5m])))
+                histogram_quantile(0.90, sum by (le, spanner_deployment) (rate(filesystem_latency_bucket{job="spanner", operation=~"PRead|Read"}[5m])))
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -671,7 +671,7 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "Spanner API error rate high"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}Spanner API error rate high"
           description: "User API error rate (all non-OK status codes) exceeds 5%."
         data:
           - refId: A
@@ -682,9 +682,9 @@ groups:
             model:
               editorMode: code
               expr: |-
-                (sum(rate(server_canonical_status_count{job="spanner", canonical_code!="OK", command=~".*ExecuteSql|.*ExecuteStreamingSql|.*Read|.*StreamingRead|.*Commit|.*BatchWrite|.*ExecuteBatchDml"}[1m])) or vector(0))
+                (sum by (spanner_deployment) (rate(server_canonical_status_count{job="spanner", canonical_code!="OK", command=~".*ExecuteSql|.*ExecuteStreamingSql|.*Read|.*StreamingRead|.*Commit|.*BatchWrite|.*ExecuteBatchDml"}[1m])) or (0 * sum by (spanner_deployment) (rate(server_completed_rpcs{job="spanner", command=~".*ExecuteSql|.*ExecuteStreamingSql|.*Read|.*StreamingRead|.*Commit|.*BatchWrite|.*ExecuteBatchDml"}[1m]))))
                 /
-                sum(rate(server_completed_rpcs{job="spanner", command=~".*ExecuteSql|.*ExecuteStreamingSql|.*Read|.*StreamingRead|.*Commit|.*BatchWrite|.*ExecuteBatchDml"}[1m]))
+                sum by (spanner_deployment) (rate(server_completed_rpcs{job="spanner", command=~".*ExecuteSql|.*ExecuteStreamingSql|.*Read|.*StreamingRead|.*Commit|.*BatchWrite|.*ExecuteBatchDml"}[1m]))
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -725,7 +725,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Transaction abort rate high"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}Transaction abort rate high"
           description: "Transaction abort ratio exceeds 10% over 5 minutes."
         data:
           - refId: A
@@ -736,9 +736,9 @@ groups:
             model:
               editorMode: code
               expr: |-
-                sum(rate(spanner_transaction_stat_total_commit_attempt_count{job="spanner", status="abort"}[5m]))
+                sum by (spanner_deployment) (rate(spanner_transaction_stat_total_commit_attempt_count{job="spanner", status="abort"}[5m]))
                 /
-                sum(rate(spanner_transaction_stat_total_commit_attempt_count{job="spanner"}[5m]))
+                sum by (spanner_deployment) (rate(spanner_transaction_stat_total_commit_attempt_count{job="spanner"}[5m]))
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -779,7 +779,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "SpanHostFS error rate high"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}SpanHostFS error rate high"
           description: "SpanHostFS storage disk file operation error rate exceeds 1%."
         data:
           - refId: A
@@ -790,9 +790,9 @@ groups:
             model:
               editorMode: code
               expr: |-
-                (sum(rate(filesystem_canonical_status_count{job="spanner", status!="OK"}[5m])) or vector(0))
+                (sum by (spanner_deployment) (rate(filesystem_canonical_status_count{job="spanner", status!="OK"}[5m])) or (0 * sum by (spanner_deployment) (rate(filesystem_canonical_status_count{job="spanner"}[5m]))))
                 /
-                sum(rate(filesystem_canonical_status_count{job="spanner"}[5m]))
+                sum by (spanner_deployment) (rate(filesystem_canonical_status_count{job="spanner"}[5m]))
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -838,7 +838,7 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "Total CPU utilization critical"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}Total CPU utilization critical"
           description: "Total CPU utilization across the Spanner Omni deployment exceeds 90%."
         data:
           - refId: A
@@ -849,7 +849,7 @@ groups:
             model:
               editorMode: code
               expr: |-
-                sum(rate(proc_cpu_usage{job="spanner"}[5m])) / sum(spanner_box_vm_cpu_total{job="spanner"})
+                sum by (spanner_deployment) (rate(proc_cpu_usage{job="spanner"}[5m])) / sum by (spanner_deployment) (spanner_box_vm_cpu_total{job="spanner"})
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -890,7 +890,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Total CPU utilization warning"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}Total CPU utilization warning"
           description: "Total CPU utilization across the Spanner Omni deployment exceeds 70%."
         data:
           - refId: A
@@ -901,7 +901,7 @@ groups:
             model:
               editorMode: code
               expr: |-
-                sum(rate(proc_cpu_usage{job="spanner"}[5m])) / sum(spanner_box_vm_cpu_total{job="spanner"})
+                sum by (spanner_deployment) (rate(proc_cpu_usage{job="spanner"}[5m])) / sum by (spanner_deployment) (spanner_box_vm_cpu_total{job="spanner"})
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -942,7 +942,7 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "Non-cache memory utilization critical"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}Non-cache memory utilization critical"
           description: "Non-cache memory usage exceeds 60% of total memory."
         data:
           - refId: A
@@ -953,9 +953,9 @@ groups:
             model:
               editorMode: code
               expr: |-
-                (sum(spanner_box_vm_memory_usage{job="spanner"}) - sum(spanner_server_memory_usage{job="spanner", category="cache"}))
+                (sum by (spanner_deployment) (spanner_box_vm_memory_usage{job="spanner"}) - sum by (spanner_deployment) (spanner_server_memory_usage{job="spanner", category="cache"}))
                 /
-                sum(spanner_box_vm_memory_total{job="spanner"})
+                sum by (spanner_deployment) (spanner_box_vm_memory_total{job="spanner"})
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -996,7 +996,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Non-cache memory utilization warning"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}Non-cache memory utilization warning"
           description: "Non-cache memory usage exceeds 50% of total memory."
         data:
           - refId: A
@@ -1007,9 +1007,9 @@ groups:
             model:
               editorMode: code
               expr: |-
-                (sum(spanner_box_vm_memory_usage{job="spanner"}) - sum(spanner_server_memory_usage{job="spanner", category="cache"}))
+                (sum by (spanner_deployment) (spanner_box_vm_memory_usage{job="spanner"}) - sum by (spanner_deployment) (spanner_server_memory_usage{job="spanner", category="cache"}))
                 /
-                sum(spanner_box_vm_memory_total{job="spanner"})
+                sum by (spanner_deployment) (spanner_box_vm_memory_total{job="spanner"})
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -1050,7 +1050,7 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "Data storage utilization critical"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}Data storage utilization critical"
           description: "Used storage volume capacity exceeds 70%."
         data:
           - refId: A
@@ -1061,7 +1061,7 @@ groups:
             model:
               editorMode: code
               expr: |-
-                sum by (spanner_server, spanner_zone) (filesystem_size{job="spanner", type="used"}) / sum by (spanner_server, spanner_zone) (filesystem_size{job="spanner", type="total"})
+                sum by (spanner_deployment, spanner_server, spanner_zone) (filesystem_size{job="spanner", type="used"}) / sum by (spanner_deployment, spanner_server, spanner_zone) (filesystem_size{job="spanner", type="total"})
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -1102,7 +1102,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Data storage utilization warning"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}Data storage utilization warning"
           description: "Used storage volume capacity exceeds 60%."
         data:
           - refId: A
@@ -1113,7 +1113,7 @@ groups:
             model:
               editorMode: code
               expr: |-
-                sum by (spanner_server, spanner_zone) (filesystem_size{job="spanner", type="used"}) / sum by (spanner_server, spanner_zone) (filesystem_size{job="spanner", type="total"})
+                sum by (spanner_deployment, spanner_server, spanner_zone) (filesystem_size{job="spanner", type="used"}) / sum by (spanner_deployment, spanner_server, spanner_zone) (filesystem_size{job="spanner", type="total"})
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -1154,7 +1154,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Log storage utilization warning"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}Log storage utilization warning"
           description: "Used log storage volume capacity exceeds 80% on span server."
         data:
           - refId: A
@@ -1165,7 +1165,7 @@ groups:
             model:
               editorMode: code
               expr: |-
-                sum by (spanner_server, spanner_zone) (log_filesystem_size{job="spanner", type="used"}) / sum by (spanner_server, spanner_zone) (log_filesystem_size{job="spanner", type="total"})
+                sum by (spanner_deployment, spanner_server, spanner_zone) (log_filesystem_size{job="spanner", type="used"}) / sum by (spanner_deployment, spanner_server, spanner_zone) (log_filesystem_size{job="spanner", type="total"})
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -1206,7 +1206,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Storage per vCPU exceeds 500 GB"
+          summary: "{{ with $labels.spanner_deployment }}[{{ . }}] {{ end }}Storage per vCPU exceeds 500 GB"
           description: "Storage allocated per vCPU exceeds the 500 GB recommended ceiling."
         data:
           - refId: A

@@ -196,4 +196,10 @@ tests:
       - matchRegex:
           path: data["alert_rules.yaml"]
           pattern: 'expr:\s*\|-\s*\n\s*[^\n]*job="spanner"'
+      - matchRegex:
+          path: data["alert_rules.yaml"]
+          pattern: 'by \(spanner_deployment'
+      - matchRegex:
+          path: data["alert_rules.yaml"]
+          pattern: '\{\{ with \$labels\.spanner_deployment \}\}\[\{\{ \. \}\}\] \{\{ end \}\}'
 
