@@ -1681,4 +1681,94 @@ tests:
         documentIndex: 0
         template: spanner_statefulset.yaml
 
+  - it: should keep same-namespace podAntiAffinity when crossNamespaceOnePodPerNode is false
+    release:
+      name: spanner-omni
+    asserts:
+      - equal:
+          path: spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[0].labelSelector.matchLabels
+          value:
+            app.kubernetes.io/name: spanner-omni
+            app.kubernetes.io/instance: spanner-omni
+            app.kubernetes.io/component: spanner
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+      - notExists:
+          path: spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[0].namespaceSelector
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+
+  - it: should emit cross-namespace podAntiAffinity when crossNamespaceOnePodPerNode is true
+    set:
+      placement:
+        crossNamespaceOnePodPerNode: true
+    asserts:
+      - equal:
+          path: spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[0]
+          value:
+            labelSelector:
+              matchLabels:
+                app.kubernetes.io/component: spanner
+            namespaceSelector: {}
+            topologyKey: kubernetes.io/hostname
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+
+  - it: should omit podAntiAffinity when onePodPerNode is false even if crossNamespaceOnePodPerNode is true
+    set:
+      placement:
+        onePodPerNode: false
+        crossNamespaceOnePodPerNode: true
+    asserts:
+      - notExists:
+          path: spec.template.spec.affinity
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+
+  - it: should combine dynamic failureDomain anti-affinity with crossNamespaceOnePodPerNode
+    set:
+      placement:
+        failureDomainTopologyKey: topology.kubernetes.io/rack
+        failureDomainAssignment: dynamic
+        crossNamespaceOnePodPerNode: true
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution
+          count: 2
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+      - equal:
+          path: spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[0].topologyKey
+          value: topology.kubernetes.io/rack
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+      - equal:
+          path: spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[1]
+          value:
+            labelSelector:
+              matchLabels:
+                app.kubernetes.io/component: spanner
+            namespaceSelector: {}
+            topologyKey: kubernetes.io/hostname
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+
+  - it: should merge user nodeSelector with static zone pinning without duplicate keys
+    set:
+      nodeSelector:
+        workload: spanner
+        topology.kubernetes.io/zone: overridden-by-zone-pin
+    asserts:
+      - equal:
+          path: spec.template.spec.nodeSelector
+          value:
+            workload: spanner
+            topology.kubernetes.io/zone: us-a
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+      - equal:
+          path: spec.template.spec.nodeSelector["topology.kubernetes.io/zone"]
+          value: us-b
+        documentIndex: 1
+        template: spanner_statefulset.yaml
 

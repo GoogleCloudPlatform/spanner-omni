@@ -13,6 +13,9 @@
 # limitations under the License.
 
 {{- if .Values.workers.enabled }}
+{{- $platformValues := include "spanner-omni.PlatformValues" . | fromYaml }}
+{{- $placement := $platformValues.placement | default dict }}
+{{- $crossNamespaceOnePodPerNode := $placement.crossNamespaceOnePodPerNode }}
 {{- $currentLoc := include "spanner-omni.currentLocation" . | fromYaml }}
 {{- $trimmedLicenseKey := trim ($.Values.licenseKey | default "") }}
 {{- $trimmedLicenseSecret := trim ($.Values.licenseSecret | default "") }}
@@ -64,7 +67,10 @@ spec:
         location: {{ $currentLoc.name }}
     spec:
       automountServiceAccountToken: false
-      
+      {{- with .Values.workers.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       affinity:
         {{- if .Values.workers.affinity }}
         {{- toYaml .Values.workers.affinity | nindent 8 }}
@@ -81,18 +87,31 @@ spec:
         {{- end }}
         podAntiAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
+          {{- if $crossNamespaceOnePodPerNode }}
+          - labelSelector:
+              matchLabels:
+                app.kubernetes.io/component: spanner-worker
+            namespaceSelector: {}
+            topologyKey: "kubernetes.io/hostname"
+          {{- else }}
           - labelSelector:
               matchLabels:
                 {{- include "spanner-omni.selectorLabels" . | nindent 16 }}
                 app.kubernetes.io/component: spanner-worker
             topologyKey: "kubernetes.io/hostname"
+          {{- end }}
         {{- end }}
-      {{- if .Values.workers.nodeLabelKey }}
+      {{- if or .Values.workers.nodeLabelKey .Values.workers.tolerations }}
       tolerations:
+      {{- if .Values.workers.nodeLabelKey }}
       - key: {{ .Values.workers.nodeLabelKey }}
         operator: "Equal"
         value: {{ .Values.workers.nodeLabelValue | default "workers" }}
         effect: "NoSchedule"
+      {{- end }}
+      {{- with .Values.workers.tolerations }}
+      {{- toYaml . | nindent 6 }}
+      {{- end }}
       {{- end }}
 
       {{- if $.Values.image.pullSecret }}
