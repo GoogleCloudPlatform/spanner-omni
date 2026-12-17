@@ -105,7 +105,7 @@ console:
   service:
     # Defaults to LoadBalancer if the replicas is greater than one otherwise hostport.
     type: ""
-    # Node port to use for UI console if the type is NodePort. Otherwise it would base_port + 26.
+    # Node port to use for UI console if the type is NodePort. Set to null to let Kubernetes allocate one.
     nodePort: 30026
     # Port for the UI console service. If not set, defaults to basePort + 26.
     port: null
@@ -131,7 +131,7 @@ resources:
 service:
   # Service type (e.g., NodePort, ClusterIP). Defaults to NodePort for single server deployment and LoadBalancer for multi-server deployment.
   type: ""
-  # Node port to use if service type is NodePort.
+  # Node port to use if service type is NodePort. Set to null to let Kubernetes allocate one.
   nodePort: 30000
   # External traffic policy for LoadBalancer and NodePort services ("Local" or "Cluster").
   # Defaults to "Local" to preserve client source IP. Set to "Cluster" on clusters where

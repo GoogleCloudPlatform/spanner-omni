@@ -359,3 +359,32 @@ tests:
           value: false
         documentIndex: 0
 
+  - it: should preserve default nodePort 30026 in NodePort mode
+    set: { console: { enabled: true }, deployment: { singleServer: true } }
+    asserts:
+      - { documentIndex: 1, equal: { path: spec.type, value: NodePort } }
+      - { documentIndex: 1, equal: { path: 'spec.ports[0].nodePort', value: 30026 } }
+
+  - it: should omit nodePort when console.service.nodePort is null in NodePort mode
+    set: { console: { enabled: true, service: { type: NodePort, nodePort: null } } }
+    asserts:
+      - { documentIndex: 1, equal: { path: spec.type, value: NodePort } }
+      - { documentIndex: 1, isNull: { path: 'spec.ports[0].nodePort' } }
+
+  - it: should omit nodePort when console.service.nodePort is empty in NodePort mode
+    set: { console: { enabled: true, service: { type: NodePort, nodePort: "" } } }
+    asserts:
+      - { documentIndex: 1, equal: { path: spec.type, value: NodePort } }
+      - { documentIndex: 1, isNull: { path: 'spec.ports[0].nodePort' } }
+
+  - it: should omit nodePort when console.service.type is LoadBalancer
+    set: { console: { enabled: true, service: { type: LoadBalancer } } }
+    asserts:
+      - { documentIndex: 1, equal: { path: spec.type, value: LoadBalancer } }
+      - { documentIndex: 1, isNull: { path: 'spec.ports[0].nodePort' } }
+
+  - it: should omit nodePort when console.service.type is ClusterIP
+    set: { console: { enabled: true, service: { type: ClusterIP } } }
+    asserts:
+      - { documentIndex: 1, equal: { path: spec.type, value: ClusterIP } }
+      - { documentIndex: 1, isNull: { path: 'spec.ports[0].nodePort' } }

@@ -48,8 +48,8 @@ spec:
     protocol: TCP
     port: {{ $.Values.deployment.basePort }}
     targetPort: {{ $.Values.deployment.basePort }}
-    {{- if eq $serviceType "NodePort" }}
-    nodePort: {{ $.Values.service.nodePort | default 30000 }}
+    {{- if and (eq $serviceType "NodePort") $.Values.service.nodePort }}
+    nodePort: {{ $.Values.service.nodePort }}
     {{- end }}
 ---
 # Cluster-internal Service for Spanner status and metrics endpoints.

@@ -39,4 +39,7 @@ spec:
     ports:
     - port: 9090
       targetPort: 9090
-      nodePort: 30009
+      {{- $nodePort := dig "service" "nodePort" nil ($.Values.prometheus | default dict) }}
+      {{- if and (eq $serviceType "NodePort") $nodePort }}
+      nodePort: {{ $nodePort }}
+      {{- end }}

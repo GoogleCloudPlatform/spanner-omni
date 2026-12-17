@@ -41,6 +41,9 @@ prometheus:
   # Enables the Prometheus TSDB admin API (/api/v1/admin/tsdb/*), e.g. for
   # taking snapshots. Disabled by default.
   enableAdminApi: false
+  service:
+    # Node port to use when service.type is NodePort. Set to null to let Kubernetes allocate one.
+    nodePort: 30009
   pushgateway:
     image: "prom/pushgateway:v1.6.0"
     resources:
@@ -65,6 +68,9 @@ grafana:
   storage:
     className: ""
     size: "10Gi"
+  service:
+    # Node port to use when service.type is NodePort. Set to null to let Kubernetes allocate one.
+    nodePort: 30003
   nodeSelector: {}
   tolerations: []
   affinity: {}

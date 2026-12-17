@@ -37,4 +37,7 @@ spec:
     ports:
     - port: 3000
       targetPort: 3000
-      nodePort: 30003
+      {{- $nodePort := dig "service" "nodePort" nil ($.Values.grafana | default dict) }}
+      {{- if and (eq $serviceType "NodePort") $nodePort }}
+      nodePort: {{ $nodePort }}
+      {{- end }}

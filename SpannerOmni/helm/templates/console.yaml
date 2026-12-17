@@ -148,8 +148,8 @@ spec:
   - port: {{ $.Values.console.service.port | default (include "spanner-omni.consolePort" $) }}
     protocol: TCP
     targetPort: {{ include "spanner-omni.consolePort" $ }}
-    {{- if eq $serviceType "NodePort" }}
-    nodePort: {{ $.Values.console.service.nodePort | default 30026 }}
+    {{- if and (eq $serviceType "NodePort") $.Values.console.service.nodePort }}
+    nodePort: {{ $.Values.console.service.nodePort }}
     {{- end }}
   selector:
     app.kubernetes.io/component: console
