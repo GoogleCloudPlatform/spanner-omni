@@ -38,7 +38,62 @@ tests:
         platform: aks
     asserts:
       - hasDocuments:
-          count: 2
+          count: 3
+        template: storage.yaml
+      - equal:
+          path: metadata.name
+          value: azure-premium-lrs
+        documentIndex: 0
+        template: storage.yaml
+      - equal:
+          path: metadata.name
+          value: azure-premiumv2-lrs
+        documentIndex: 1
+        template: storage.yaml
+      - equal:
+          path: provisioner
+          value: disk.csi.azure.com
+        documentIndex: 1
+        template: storage.yaml
+      - equal:
+          path: volumeBindingMode
+          value: WaitForFirstConsumer
+        documentIndex: 1
+        template: storage.yaml
+      - equal:
+          path: allowVolumeExpansion
+          value: true
+        documentIndex: 1
+        template: storage.yaml
+      - equal:
+          path: parameters["csi.storage.k8s.io/fstype"]
+          value: ext4
+        documentIndex: 1
+        template: storage.yaml
+      - equal:
+          path: parameters.skuName
+          value: PremiumV2_LRS
+        documentIndex: 1
+        template: storage.yaml
+      - equal:
+          path: parameters.cachingMode
+          value: None
+        documentIndex: 1
+        template: storage.yaml
+      - equal:
+          path: parameters.DiskIOPSReadWrite
+          value: "6000"
+        documentIndex: 1
+        template: storage.yaml
+      - equal:
+          path: parameters.DiskMBpsReadWrite
+          value: "360"
+        documentIndex: 1
+        template: storage.yaml
+      - equal:
+          path: metadata.name
+          value: azure-standard-lrs
+        documentIndex: 2
         template: storage.yaml
 
   - it: should render storage classes for vsphere platform
