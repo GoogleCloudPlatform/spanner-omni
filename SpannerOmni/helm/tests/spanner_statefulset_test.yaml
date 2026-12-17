@@ -345,6 +345,20 @@ tests:
           value: standard-rwo
         template: spanner_statefulset.yaml
 
+  - it: should keep azure-premium-lrs as the default aks data storage class
+    set:
+      global:
+        platform: aks
+    asserts:
+      - equal:
+          path: spec.volumeClaimTemplates[0].spec.storageClassName
+          value: azure-premium-lrs
+        template: spanner_statefulset.yaml
+      - equal:
+          path: spec.volumeClaimTemplates[1].spec.storageClassName
+          value: azure-standard-lrs
+        template: spanner_statefulset.yaml
+
   - it: should set extra environment variables when extraEnvVars is passed
     set:
       extraEnvVars:

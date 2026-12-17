@@ -105,7 +105,7 @@ helm upgrade --install spanner-omni \
 ```
 
 > [!NOTE]
-> Ensure the zone names in `locations[].zones[].name` match your cluster's node zones (`topology.kubernetes.io/zone` label). For example, [`values-regional.yaml`](SpannerOmni/samples/helm/values-regional.yaml) defaults to `us-east1-{b,c,d}`, while [`values-gke.yaml`](SpannerOmni/helm/values-gke.yaml) (used by [`values-scaleout.yaml`](SpannerOmni/samples/helm/values-scaleout.yaml)) defaults to `us-west1-{a,b,c}`. Refer to [`SpannerOmni/helm/values.yaml`](SpannerOmni/helm/values.yaml) and [`SpannerOmni/helm/values-gke.yaml`](SpannerOmni/helm/values-gke.yaml) for additional configuration options, including storage classes (`dataStorageClass` / `logsStorageClass`, e.g. `hyperdisk-balanced-rwo` on GKE N4 nodes).
+> Ensure the zone names in `locations[].zones[].name` match your cluster's node zones (`topology.kubernetes.io/zone` label). For example, [`values-regional.yaml`](SpannerOmni/samples/helm/values-regional.yaml) defaults to `us-east1-{b,c,d}`, while [`values-gke.yaml`](SpannerOmni/helm/values-gke.yaml) (used by [`values-scaleout.yaml`](SpannerOmni/samples/helm/values-scaleout.yaml)) defaults to `us-west1-{a,b,c}`. Refer to [`SpannerOmni/helm/values.yaml`](SpannerOmni/helm/values.yaml), [`SpannerOmni/helm/values-gke.yaml`](SpannerOmni/helm/values-gke.yaml), and [`SpannerOmni/helm/values-aks.yaml`](SpannerOmni/helm/values-aks.yaml) for additional configuration options, including storage classes (`dataStorageClass` / `logsStorageClass`, e.g. `hyperdisk-balanced-rwo` on GKE N4 nodes or `azure-premiumv2-lrs` on AKS).
 
 ### 4. Deploying Multi-Cluster / Multi-Region & Multi-Cloud Spanner Omni
 

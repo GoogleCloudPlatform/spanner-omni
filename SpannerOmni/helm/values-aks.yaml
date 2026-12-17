@@ -19,6 +19,13 @@ storageClasses:
     provisioner: disk.csi.azure.com
     parameters:
       skuName: Premium_LRS
+  - name: azure-premiumv2-lrs
+    provisioner: disk.csi.azure.com
+    parameters:
+      skuName: PremiumV2_LRS
+      cachingMode: None
+      DiskIOPSReadWrite: "6000"
+      DiskMBpsReadWrite: "360"
   - name: azure-standard-lrs
     provisioner: disk.csi.azure.com
     parameters:
