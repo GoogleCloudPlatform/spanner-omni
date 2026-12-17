@@ -1,0 +1,66 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+suite: Spanner DNS LoadBalancer Tests
+templates:
+  - spanner-dns-lb.yaml
+
+tests:
+  - it: should not create kube-system spanner-dns Service when deployment.multiCluster is false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should create kube-system spanner-dns Service by default when deployment.multiCluster is true
+    set:
+      deployment:
+        multiCluster: true
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: Service
+      - equal:
+          path: metadata.name
+          value: spanner-dns
+      - equal:
+          path: metadata.namespace
+          value: kube-system
+      - equal:
+          path: spec.type
+          value: LoadBalancer
+
+  - it: should create kube-system spanner-dns Service when deployment.createDnsLoadBalancer is true
+    set:
+      deployment:
+        multiCluster: true
+        createDnsLoadBalancer: true
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: spanner-dns
+      - equal:
+          path: metadata.namespace
+          value: kube-system
+
+  - it: should skip kube-system spanner-dns Service when deployment.createDnsLoadBalancer is false
+    set:
+      deployment:
+        multiCluster: true
+        createDnsLoadBalancer: false
+    asserts:
+      - hasDocuments:
+          count: 0

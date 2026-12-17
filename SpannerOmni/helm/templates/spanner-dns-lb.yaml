@@ -17,7 +17,7 @@
 
 # You need to run dns-setup.sh after helm install to ensure dns lookups work across clusters.
 
-{{- if $.Values.deployment.multiCluster }}
+{{- if and $.Values.deployment.multiCluster (ne $.Values.deployment.createDnsLoadBalancer false) }}
 {{- $platformValues := include "spanner-omni.PlatformValues" . | fromYaml }}
 apiVersion: v1
 kind: Service

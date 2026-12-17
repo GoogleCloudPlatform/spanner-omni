@@ -245,6 +245,9 @@ deployment:
   # Enable multi-cluster deployment. If true, Helm sets up LoadBalancer
   # for DNS resolution across clusters. Requires more than one location to be defined. Defaults to false.
   multiCluster: false
+  # Whether to create the kube-system/spanner-dns LoadBalancer Service when deployment.multiCluster is true.
+  # Set to false on shared clusters where another release or cluster admin already manages kube-system/spanner-dns.
+  createDnsLoadBalancer: true
 
 # Probes configuration for Spanner container. Check for readiness every 10s and restart if it is unavailable for 5 minutes.
 probes:
