@@ -249,20 +249,16 @@ label), and clusters with zero non-root replicas across all locations must be re
   {{- if not (include "spanner-omni.rootServers.dedicated" .) }}
     {{- fail "\n\n[FATAL] 'deployment.rootServers.serveUserData=false' requires dedicated root server StatefulSets (spanner-*-rt), which are not present on this legacy unified cluster!\n" }}
   {{- end }}
-  {{- $hasNonRootServers := false }}
   {{- range $loc := $platformValues.locations }}
     {{- range $zObj := ($loc.zones | default list) }}
-      {{- if not $zObj.singleServer }}
-        {{- $replicaCount := int ($zObj.replicas | default $.Values.deployment.replicasPerZone | default 1) }}
-        {{- $rootServersCount := int ($zObj.rootServers | default $.Values.deployment.rootServersPerZone | default 1) }}
-        {{- if le (sub $replicaCount $rootServersCount) 0 }}
-          {{- fail (printf "\n\n[FATAL] Invalid configuration: 'deployment.rootServers.serveUserData=false' requires at least one non-root server in every zone, but zone '%s' has %d replica(s) and %d root server(s)!\n" $zObj.name $replicaCount $rootServersCount) }}
-        {{- end }}
-        {{- $hasNonRootServers = true }}
+      {{- if $zObj.singleServer }}
+        {{- fail (printf "\n\n[FATAL] Invalid configuration: 'deployment.rootServers.serveUserData=false' cannot be set when zone '%s' has 'singleServer=true'!\n" $zObj.name) }}
+      {{- end }}
+      {{- $replicaCount := int ($zObj.replicas | default $.Values.deployment.replicasPerZone | default 1) }}
+      {{- $rootServersCount := int ($zObj.rootServers | default $.Values.deployment.rootServersPerZone | default 1) }}
+      {{- if le (sub $replicaCount $rootServersCount) 0 }}
+        {{- fail (printf "\n\n[FATAL] Invalid configuration: 'deployment.rootServers.serveUserData=false' requires at least one non-root server in every zone, but zone '%s' has %d replica(s) and %d root server(s)!\n" $zObj.name $replicaCount $rootServersCount) }}
       {{- end }}
     {{- end }}
-  {{- end }}
-  {{- if not $hasNonRootServers }}
-    {{- fail "\n\n[FATAL] Invalid configuration: 'deployment.rootServers.serveUserData=false' requires at least one non-root server (zone replicas > rootServers) so Service/spanner has serving endpoints!\n" }}
   {{- end }}
 {{- end }}

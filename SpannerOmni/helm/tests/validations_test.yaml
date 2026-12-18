@@ -652,6 +652,25 @@ tests:
       - failedTemplate:
           errorPattern: ".*Invalid configuration: 'deployment\\.rootServers\\.serveUserData=false' requires at least one non-root server in every zone, but zone 'us-b' has 3 replica\\(s\\) and 3 root server\\(s\\)!.*"
 
+  - it: should fail if deployment.rootServers.serveUserData is false and any zone has singleServer true
+    set:
+      deployment:
+        rootServers:
+          serveUserData: false
+      locations:
+        - name: us
+          zones:
+            - name: us-a
+              shortName: a
+              singleServer: true
+            - name: us-b
+              shortName: b
+              replicas: 5
+              rootServers: 3
+    asserts:
+      - failedTemplate:
+          errorPattern: ".*Invalid configuration: 'deployment\\.rootServers\\.serveUserData=false' cannot be set when zone 'us-a' has 'singleServer=true'!.*"
+
   - it: should allow deployment.rootServers.serveUserData=false alongside featureFlagsConfigMap when non-root servers exist
     set:
       deployment:
@@ -660,6 +679,13 @@ tests:
         rootServersPerZone: 3
         rootServers:
           serveUserData: false
+      locations:
+        - name: us
+          zones:
+            - name: us-a
+              shortName: a
+            - name: us-b
+              shortName: b
     asserts:
       - hasDocuments:
           count: 0
