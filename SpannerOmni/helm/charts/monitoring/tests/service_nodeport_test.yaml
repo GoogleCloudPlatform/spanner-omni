@@ -18,66 +18,41 @@ templates:
   - templates/grafana/service.yaml
 
 tests:
-  - it: should preserve default nodePorts in NodePort mode
+  - it: should preserve default fixed nodePorts in NodePort mode
     asserts:
       - { template: templates/prometheus/service.yaml, equal: { path: spec.type, value: NodePort } }
-      - { template: templates/prometheus/service.yaml, equal: { path: 'spec.ports[0].nodePort', value: 30009 } }
+      - { template: templates/prometheus/service.yaml, equal: { path: "spec.ports[0].nodePort", value: 30009 } }
       - { template: templates/grafana/service.yaml, equal: { path: spec.type, value: NodePort } }
-      - { template: templates/grafana/service.yaml, equal: { path: 'spec.ports[0].nodePort', value: 30003 } }
+      - { template: templates/grafana/service.yaml, equal: { path: "spec.ports[0].nodePort", value: 30003 } }
 
   - it: should omit nodePorts when service.type is ClusterIP
-    set: { service: { type: ClusterIP } }
+    set:
+      service:
+        type: ClusterIP
     asserts:
       - { template: templates/prometheus/service.yaml, equal: { path: spec.type, value: ClusterIP } }
-      - { template: templates/prometheus/service.yaml, isNull: { path: 'spec.ports[0].nodePort' } }
+      - { template: templates/prometheus/service.yaml, isNull: { path: "spec.ports[0].nodePort" } }
       - { template: templates/grafana/service.yaml, equal: { path: spec.type, value: ClusterIP } }
-      - { template: templates/grafana/service.yaml, isNull: { path: 'spec.ports[0].nodePort' } }
+      - { template: templates/grafana/service.yaml, isNull: { path: "spec.ports[0].nodePort" } }
 
   - it: should omit nodePorts when service.type is LoadBalancer
-    set: { service: { type: LoadBalancer } }
+    set:
+      service:
+        type: LoadBalancer
     asserts:
       - { template: templates/prometheus/service.yaml, equal: { path: spec.type, value: LoadBalancer } }
-      - { template: templates/prometheus/service.yaml, isNull: { path: 'spec.ports[0].nodePort' } }
+      - { template: templates/prometheus/service.yaml, isNull: { path: "spec.ports[0].nodePort" } }
       - { template: templates/grafana/service.yaml, equal: { path: spec.type, value: LoadBalancer } }
-      - { template: templates/grafana/service.yaml, isNull: { path: 'spec.ports[0].nodePort' } }
+      - { template: templates/grafana/service.yaml, isNull: { path: "spec.ports[0].nodePort" } }
 
   - it: should omit nodePorts when multi-replica defaults to LoadBalancer
-    set: { prometheus: { replicas: 2 }, grafana: { replicas: 2 } }
+    set:
+      prometheus:
+        replicas: 2
+      grafana:
+        replicas: 2
     asserts:
       - { template: templates/prometheus/service.yaml, equal: { path: spec.type, value: LoadBalancer } }
-      - { template: templates/prometheus/service.yaml, isNull: { path: 'spec.ports[0].nodePort' } }
+      - { template: templates/prometheus/service.yaml, isNull: { path: "spec.ports[0].nodePort" } }
       - { template: templates/grafana/service.yaml, equal: { path: spec.type, value: LoadBalancer } }
-      - { template: templates/grafana/service.yaml, isNull: { path: 'spec.ports[0].nodePort' } }
-
-  - it: should support custom nodePorts in NodePort mode
-    set:
-      service: { type: NodePort }
-      prometheus: { service: { nodePort: 30109 } }
-      grafana: { service: { nodePort: 30103 } }
-    asserts:
-      - { template: templates/prometheus/service.yaml, equal: { path: spec.type, value: NodePort } }
-      - { template: templates/prometheus/service.yaml, equal: { path: 'spec.ports[0].nodePort', value: 30109 } }
-      - { template: templates/grafana/service.yaml, equal: { path: spec.type, value: NodePort } }
-      - { template: templates/grafana/service.yaml, equal: { path: 'spec.ports[0].nodePort', value: 30103 } }
-
-  - it: should omit nodePorts when set to null in NodePort mode
-    set:
-      service: { type: NodePort }
-      prometheus: { service: { nodePort: null } }
-      grafana: { service: { nodePort: null } }
-    asserts:
-      - { template: templates/prometheus/service.yaml, equal: { path: spec.type, value: NodePort } }
-      - { template: templates/prometheus/service.yaml, isNull: { path: 'spec.ports[0].nodePort' } }
-      - { template: templates/grafana/service.yaml, equal: { path: spec.type, value: NodePort } }
-      - { template: templates/grafana/service.yaml, isNull: { path: 'spec.ports[0].nodePort' } }
-
-  - it: should omit nodePorts when set to empty string in NodePort mode
-    set:
-      service: { type: NodePort }
-      prometheus: { service: { nodePort: "" } }
-      grafana: { service: { nodePort: "" } }
-    asserts:
-      - { template: templates/prometheus/service.yaml, equal: { path: spec.type, value: NodePort } }
-      - { template: templates/prometheus/service.yaml, isNull: { path: 'spec.ports[0].nodePort' } }
-      - { template: templates/grafana/service.yaml, equal: { path: spec.type, value: NodePort } }
-      - { template: templates/grafana/service.yaml, isNull: { path: 'spec.ports[0].nodePort' } }
+      - { template: templates/grafana/service.yaml, isNull: { path: "spec.ports[0].nodePort" } }

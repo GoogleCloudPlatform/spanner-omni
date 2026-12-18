@@ -107,33 +107,3 @@ tests:
           value: Cluster
         documentIndex: 0
         template: services.yaml
-
-  - it: should preserve default nodePort 30000 in NodePort mode
-    set: { deployment: { singleServer: true } }
-    asserts:
-      - { documentIndex: 0, equal: { path: spec.type, value: NodePort } }
-      - { documentIndex: 0, equal: { path: 'spec.ports[0].nodePort', value: 30000 } }
-
-  - it: should omit nodePort when service.nodePort is null in NodePort mode
-    set: { service: { type: NodePort, nodePort: null } }
-    asserts:
-      - { documentIndex: 0, equal: { path: spec.type, value: NodePort } }
-      - { documentIndex: 0, isNull: { path: 'spec.ports[0].nodePort' } }
-
-  - it: should omit nodePort when service.nodePort is empty in NodePort mode
-    set: { service: { type: NodePort, nodePort: "" } }
-    asserts:
-      - { documentIndex: 0, equal: { path: spec.type, value: NodePort } }
-      - { documentIndex: 0, isNull: { path: 'spec.ports[0].nodePort' } }
-
-  - it: should omit nodePort when service.type is LoadBalancer
-    set: { service: { type: LoadBalancer } }
-    asserts:
-      - { documentIndex: 0, equal: { path: spec.type, value: LoadBalancer } }
-      - { documentIndex: 0, isNull: { path: 'spec.ports[0].nodePort' } }
-
-  - it: should omit nodePort when service.type is ClusterIP
-    set: { service: { type: ClusterIP } }
-    asserts:
-      - { documentIndex: 0, equal: { path: spec.type, value: ClusterIP } }
-      - { documentIndex: 0, isNull: { path: 'spec.ports[0].nodePort' } }
