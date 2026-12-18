@@ -183,28 +183,6 @@ to on in secure mode; fail if it was turned off.
 {{- end }}
 
 {{- /*
-Validate the bundled Jaeger's TLS Secret when Jaeger TLS is enabled. lookup only
-returns objects against a live cluster (not for `helm template` or
-`--dry-run=client`), so only check when the monitoring namespace is found.
-*/}}
-
-{{- if and $monitoring.enabled $jaegerTlsEnabled }}
-  {{- $monNs := $monitoring.namespace | default "monitoring" }}
-  {{- $jaegerTlsSecret := dig "jaeger" "tls" "secretName" "jaeger-tls" $monitoring }}
-  {{- if lookup "v1" "Namespace" "" $monNs }}
-    {{- $secret := lookup "v1" "Secret" $monNs $jaegerTlsSecret }}
-    {{- if not $secret }}
-      {{- fail (printf "\n\n[FATAL] Jaeger TLS is enabled (monitoring.jaeger.tls.enabled, on by default in secure mode), but the Secret '%s' doesn't exist in the '%s' namespace! Create it with keys tls.crt and tls.key (e.g. `kubectl create secret tls %s --cert=... --key=... -n %s`), or set monitoring.jaeger.tls.secretName.\n" $jaegerTlsSecret $monNs $jaegerTlsSecret $monNs) }}
-    {{- end }}
-    {{- range $key := list "tls.crt" "tls.key" }}
-      {{- if empty (get ($secret.data | default dict) $key) }}
-        {{- fail (printf "\n\n[FATAL] Jaeger TLS is enabled (monitoring.jaeger.tls.enabled, on by default in secure mode), but the Secret '%s' in the '%s' namespace has no (or an empty) '%s' key! Jaeger's OTLP gRPC receiver needs both tls.crt and tls.key.\n" $jaegerTlsSecret $monNs $key) }}
-      {{- end }}
-    {{- end }}
-  {{- end }}
-{{- end }}
-
-{{- /*
 Guard upgrades against deleting an incomplete spanner-bootstrap-job on the last
 location (where create-deployment.yaml creates it). Because lookup only returns
 objects against a live cluster, offline `helm template` and `--dry-run=client`
