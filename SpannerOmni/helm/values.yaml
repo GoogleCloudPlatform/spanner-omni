@@ -429,8 +429,6 @@ workers:
   # Node Placement Control
   nodeLabelKey: "spanner-role"
   nodeLabelValue: "workers"
-  # Optional additional nodeSelector labels for worker pods.
-  nodeSelector: {}
   # Optional additional tolerations for worker pods (merged with the default nodeLabelKey toleration).
   tolerations: []
 

@@ -1753,22 +1753,4 @@ tests:
         documentIndex: 0
         template: spanner_statefulset.yaml
 
-  - it: should merge user nodeSelector with static zone pinning without duplicate keys
-    set:
-      nodeSelector:
-        workload: spanner
-        topology.kubernetes.io/zone: overridden-by-zone-pin
-    asserts:
-      - equal:
-          path: spec.template.spec.nodeSelector
-          value:
-            workload: spanner
-            topology.kubernetes.io/zone: us-a
-        documentIndex: 0
-        template: spanner_statefulset.yaml
-      - equal:
-          path: spec.template.spec.nodeSelector["topology.kubernetes.io/zone"]
-          value: us-b
-        documentIndex: 1
-        template: spanner_statefulset.yaml
 

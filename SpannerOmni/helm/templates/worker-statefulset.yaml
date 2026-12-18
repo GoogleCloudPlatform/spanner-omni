@@ -67,10 +67,7 @@ spec:
         location: {{ $currentLoc.name }}
     spec:
       automountServiceAccountToken: false
-      {{- with .Values.workers.nodeSelector }}
-      nodeSelector:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
+      
       affinity:
         {{- if .Values.workers.affinity }}
         {{- toYaml .Values.workers.affinity | nindent 8 }}

@@ -136,7 +136,6 @@
           }
         },
         "nodeSelector": { "type": "object" },
-        "tolerations": { "type": "array" },
         "affinity": { "type": "object" },
         "resources": {
           "type": "object",
@@ -295,7 +294,6 @@
         },
         "nodeLabelKey": { "type": "string" },
         "nodeLabelValue": { "type": "string" },
-        "nodeSelector": { "type": "object" },
         "tolerations": { "type": "array" },
         "storage": {
           "type": "object",

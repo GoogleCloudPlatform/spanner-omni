@@ -95,16 +95,14 @@ spec:
       {{- if $ss.isRoot }}
         {{- $nodeSelector = dig "nodeSelector" $nodeSelector $rootServers }}
       {{- end }}
-      {{- $effectiveNodeSelector := dict }}
-      {{- with $nodeSelector }}
-        {{- $effectiveNodeSelector = deepCopy . }}
-      {{- end }}
-      {{- if $pinZones }}
-        {{- $_ := set $effectiveNodeSelector $placement.failureDomainTopologyKey $zone.name }}
-      {{- end }}
-      {{- with $effectiveNodeSelector }}
+      {{- if or $pinZones $nodeSelector }}
       nodeSelector:
+        {{- if $pinZones }}
+        {{ $placement.failureDomainTopologyKey }}: {{ $zone.name }}
+        {{- end }}
+        {{- with $nodeSelector }}
         {{- toYaml . | nindent 8 }}
+        {{- end }}
       {{- end }}
       {{- $tolerations := $.Values.tolerations }}
       {{- if $ss.isRoot }}

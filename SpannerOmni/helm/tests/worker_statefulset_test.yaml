@@ -724,25 +724,17 @@ tests:
         documentIndex: 1
         template: worker-statefulset.yaml
 
-  - it: should apply workers.nodeSelector and merge workers.tolerations with default spanner-role toleration
+  - it: should merge workers.tolerations with default spanner-role toleration
     set:
       currentLocation: us
       workers:
         enabled: true
-        nodeSelector:
-          workload: spanner-workers
         tolerations:
           - key: workload
             operator: Equal
             value: spanner-workers
             effect: NoSchedule
     asserts:
-      - equal:
-          path: spec.template.spec.nodeSelector
-          value:
-            workload: spanner-workers
-        documentIndex: 1
-        template: worker-statefulset.yaml
       - equal:
           path: spec.template.spec.tolerations
           value:
