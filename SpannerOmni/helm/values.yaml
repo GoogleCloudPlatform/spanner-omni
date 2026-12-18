@@ -207,7 +207,12 @@ deployment:
   # Number of root servers per zone, this can be overridden using different values at zone level. Defaults to 3.
   rootServersPerZone: 3
   # Configuration for root servers if you would like to use different topology than rest of servers.
-  # rootServers:
+  rootServers:
+    # Whether dedicated root servers also serve user data (public API port).
+    # Set to false to run control-plane-only root servers (excludes root pods
+    # from Service/spanner and sets SPANNER_OMNI_ROOT_SERVERS_SERVE_USER_DATA=false).
+    # Requires a Spanner Omni server image supporting SPANNER_OMNI_ROOT_SERVERS_SERVE_USER_DATA.
+    serveUserData: true
     # Use this value to use different node selector label for root servers.
     # nodeSelector: {}
     # Use this value to use different tolerations for root servers.

@@ -292,6 +292,20 @@ Defaults to auto-detecting cluster state (true for fresh installs). Returns "tru
   {{- $dedicated -}}
 {{- end -}}
 
+{{/*
+Determine whether dedicated root servers also serve user data (public API port).
+Returns "true" by default, or "false" when deployment.rootServers.serveUserData is explicitly false.
+*/}}
+{{- define "spanner-omni.rootServers.serveUserData" -}}
+  {{- $serveUserData := true -}}
+  {{- if and $.Values.deployment (kindIs "map" $.Values.deployment.rootServers) -}}
+    {{- if and (hasKey $.Values.deployment.rootServers "serveUserData") (ne $.Values.deployment.rootServers.serveUserData nil) -}}
+      {{- $serveUserData = $.Values.deployment.rootServers.serveUserData -}}
+    {{- end -}}
+  {{- end -}}
+  {{- ternary "true" "false" $serveUserData -}}
+{{- end -}}
+
 
 {{/*
 Generate comma-separated list of root server pod addresses to join for a given zone.

@@ -43,6 +43,9 @@ spec:
   selector:
     {{- include "spanner-omni.selectorLabels" . | nindent 4 }}
     app.kubernetes.io/component: spanner
+    {{- if eq (include "spanner-omni.rootServers.serveUserData" .) "false" }}
+    server-type: non-root
+    {{- end }}
   ports:
   - name: spanner
     protocol: TCP

@@ -599,3 +599,56 @@ tests:
     asserts:
       - hasDocuments:
           count: 0
+
+  - it: should fail if deployment.rootServers.serveUserData is false in singleServer mode
+    set:
+      deployment:
+        singleServer: true
+        rootServers:
+          serveUserData: false
+    asserts:
+      - failedTemplate:
+          errorPattern: ".*'deployment\\.rootServers\\.serveUserData=false' is not supported in single-server deployments.*"
+
+  - it: should fail if deployment.rootServers.serveUserData is false on a legacy unified cluster
+    release:
+      namespace: spanner-ns
+    set:
+      deployment:
+        rootServers:
+          serveUserData: false
+    kubernetesProvider:
+      scheme:
+        "apps/v1/StatefulSet":
+          gvr: {group: "apps", version: "v1", resource: "statefulsets"}
+          namespaced: true
+      objects:
+        - kind: StatefulSet
+          apiVersion: apps/v1
+          metadata: {name: spanner-b, namespace: spanner-ns}
+    asserts:
+      - failedTemplate:
+          errorPattern: ".*'deployment\\.rootServers\\.serveUserData=false' requires dedicated root server StatefulSets.*"
+
+  - it: should fail if deployment.rootServers.serveUserData is false with zero non-root servers across all zones
+    set:
+      deployment:
+        replicasPerZone: 3
+        rootServersPerZone: 3
+        rootServers:
+          serveUserData: false
+    asserts:
+      - failedTemplate:
+          errorPattern: ".*'deployment\\.rootServers\\.serveUserData=false' requires at least one non-root server.*"
+
+  - it: should allow deployment.rootServers.serveUserData=false alongside featureFlagsConfigMap when non-root servers exist
+    set:
+      deployment:
+        featureFlagsConfigMap: custom-flags-cm
+        replicasPerZone: 5
+        rootServersPerZone: 3
+        rootServers:
+          serveUserData: false
+    asserts:
+      - hasDocuments:
+          count: 0
