@@ -608,7 +608,7 @@ tests:
           serveUserData: false
     asserts:
       - failedTemplate:
-          errorPattern: ".*'deployment\\.rootServers\\.serveUserData=false' is not supported in single-server deployments.*"
+          errorPattern: ".*Invalid configuration: 'deployment\\.rootServers\\.serveUserData=false' cannot be set when 'deployment\\.singleServer=true'.*"
 
   - it: should fail if deployment.rootServers.serveUserData is false on a legacy unified cluster
     release:
@@ -630,16 +630,27 @@ tests:
       - failedTemplate:
           errorPattern: ".*'deployment\\.rootServers\\.serveUserData=false' requires dedicated root server StatefulSets.*"
 
-  - it: should fail if deployment.rootServers.serveUserData is false with zero non-root servers across all zones
+  - it: should fail if deployment.rootServers.serveUserData is false and any zone has zero non-root servers
     set:
       deployment:
-        replicasPerZone: 3
+        replicasPerZone: 5
         rootServersPerZone: 3
         rootServers:
           serveUserData: false
+      locations:
+        - name: us
+          zones:
+            - name: us-a
+              shortName: a
+              replicas: 5
+              rootServers: 3
+            - name: us-b
+              shortName: b
+              replicas: 3
+              rootServers: 3
     asserts:
       - failedTemplate:
-          errorPattern: ".*'deployment\\.rootServers\\.serveUserData=false' requires at least one non-root server.*"
+          errorPattern: ".*Invalid configuration: 'deployment\\.rootServers\\.serveUserData=false' requires at least one non-root server in every zone, but zone 'us-b' has 3 replica\\(s\\) and 3 root server\\(s\\)!.*"
 
   - it: should allow deployment.rootServers.serveUserData=false alongside featureFlagsConfigMap when non-root servers exist
     set:
