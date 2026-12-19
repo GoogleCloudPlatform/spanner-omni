@@ -1681,6 +1681,47 @@ tests:
         documentIndex: 0
         template: spanner_statefulset.yaml
 
+  - it: should omit SPANNER_OMNI_ROOT_SERVERS_SERVE_USER_DATA by default
+    asserts:
+      - isNull:
+          path: spec.template.spec.containers[0].env[?(@.name == "SPANNER_OMNI_ROOT_SERVERS_SERVE_USER_DATA")]
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+      - isNull:
+          path: spec.template.spec.containers[0].env[?(@.name == "SPANNER_OMNI_ROOT_SERVERS_SERVE_USER_DATA")]
+        documentIndex: 1
+        template: spanner_statefulset.yaml
+
+  - it: should emit SPANNER_OMNI_ROOT_SERVERS_SERVE_USER_DATA=false when deployment.rootServers.serveUserData is false
+    set:
+      deployment:
+        featureFlagsConfigMap: custom-flags-cm
+        rootServers:
+          serveUserData: false
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SPANNER_OMNI_ROOT_SERVERS_SERVE_USER_DATA
+            value: "false"
+        documentIndex: 0
+        template: spanner_statefulset.yaml
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SPANNER_OMNI_ROOT_SERVERS_SERVE_USER_DATA
+            value: "false"
+        documentIndex: 1
+        template: spanner_statefulset.yaml
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: spanner-config
+            configMap:
+              name: custom-flags-cm
+        documentIndex: 1
+        template: spanner_statefulset.yaml
+
   - it: should keep same-namespace podAntiAffinity when crossNamespaceOnePodPerNode is false
     release:
       name: spanner-omni

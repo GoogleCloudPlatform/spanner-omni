@@ -319,6 +319,10 @@ spec:
         {{- end }}
         - name: SPANNER_USE_SINGLE_TIME_SERVER
           value: "{{ $.Values.deployment.useSingleTimeServer | default false }}"
+        {{- if eq (include "spanner-omni.rootServers.serveUserData" $) "false" }}
+        - name: SPANNER_OMNI_ROOT_SERVERS_SERVE_USER_DATA
+          value: "false"
+        {{- end }}
         {{- if and (not $isSingleServer) (not (include "spanner-omni.rootServers.dedicated" $)) }}
         - name: JOIN_SERVERS
           value: "{{ $ss.joinServers }}"

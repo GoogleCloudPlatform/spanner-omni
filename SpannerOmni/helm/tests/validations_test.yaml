@@ -599,3 +599,93 @@ tests:
     asserts:
       - hasDocuments:
           count: 0
+
+  - it: should fail if deployment.rootServers.serveUserData is false in singleServer mode
+    set:
+      deployment:
+        singleServer: true
+        rootServers:
+          serveUserData: false
+    asserts:
+      - failedTemplate:
+          errorPattern: ".*Invalid configuration: 'deployment\\.rootServers\\.serveUserData=false' cannot be set when 'deployment\\.singleServer=true'.*"
+
+  - it: should fail if deployment.rootServers.serveUserData is false on a legacy unified cluster
+    release:
+      namespace: spanner-ns
+    set:
+      deployment:
+        rootServers:
+          serveUserData: false
+    kubernetesProvider:
+      scheme:
+        "apps/v1/StatefulSet":
+          gvr: {group: "apps", version: "v1", resource: "statefulsets"}
+          namespaced: true
+      objects:
+        - kind: StatefulSet
+          apiVersion: apps/v1
+          metadata: {name: spanner-b, namespace: spanner-ns}
+    asserts:
+      - failedTemplate:
+          errorPattern: ".*'deployment\\.rootServers\\.serveUserData=false' requires dedicated root server StatefulSets.*"
+
+  - it: should fail if deployment.rootServers.serveUserData is false and any zone has zero non-root servers
+    set:
+      deployment:
+        replicasPerZone: 5
+        rootServersPerZone: 3
+        rootServers:
+          serveUserData: false
+      locations:
+        - name: us
+          zones:
+            - name: us-a
+              shortName: a
+              replicas: 5
+              rootServers: 3
+            - name: us-b
+              shortName: b
+              replicas: 3
+              rootServers: 3
+    asserts:
+      - failedTemplate:
+          errorPattern: ".*Invalid configuration: 'deployment\\.rootServers\\.serveUserData=false' requires at least one non-root server in every zone, but zone 'us-b' has 3 replica\\(s\\) and 3 root server\\(s\\)!.*"
+
+  - it: should fail if deployment.rootServers.serveUserData is false and any zone has singleServer true
+    set:
+      deployment:
+        rootServers:
+          serveUserData: false
+      locations:
+        - name: us
+          zones:
+            - name: us-a
+              shortName: a
+              singleServer: true
+            - name: us-b
+              shortName: b
+              replicas: 5
+              rootServers: 3
+    asserts:
+      - failedTemplate:
+          errorPattern: ".*Invalid configuration: 'deployment\\.rootServers\\.serveUserData=false' cannot be set when zone 'us-a' has 'singleServer=true'!.*"
+
+  - it: should allow deployment.rootServers.serveUserData=false alongside featureFlagsConfigMap when non-root servers exist
+    set:
+      deployment:
+        featureFlagsConfigMap: custom-flags-cm
+        replicasPerZone: 5
+        rootServersPerZone: 3
+        rootServers:
+          serveUserData: false
+      locations:
+        - name: us
+          zones:
+            - name: us-a
+              shortName: a
+            - name: us-b
+              shortName: b
+    asserts:
+      - hasDocuments:
+          count: 0

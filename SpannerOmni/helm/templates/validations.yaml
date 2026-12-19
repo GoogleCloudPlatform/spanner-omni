@@ -183,28 +183,6 @@ to on in secure mode; fail if it was turned off.
 {{- end }}
 
 {{- /*
-Validate the bundled Jaeger's TLS Secret when Jaeger TLS is enabled. lookup only
-returns objects against a live cluster (not for `helm template` or
-`--dry-run=client`), so only check when the monitoring namespace is found.
-*/}}
-
-{{- if and $monitoring.enabled $jaegerTlsEnabled }}
-  {{- $monNs := $monitoring.namespace | default "monitoring" }}
-  {{- $jaegerTlsSecret := dig "jaeger" "tls" "secretName" "jaeger-tls" $monitoring }}
-  {{- if lookup "v1" "Namespace" "" $monNs }}
-    {{- $secret := lookup "v1" "Secret" $monNs $jaegerTlsSecret }}
-    {{- if not $secret }}
-      {{- fail (printf "\n\n[FATAL] Jaeger TLS is enabled (monitoring.jaeger.tls.enabled, on by default in secure mode), but the Secret '%s' doesn't exist in the '%s' namespace! Create it with keys tls.crt and tls.key (e.g. `kubectl create secret tls %s --cert=... --key=... -n %s`), or set monitoring.jaeger.tls.secretName.\n" $jaegerTlsSecret $monNs $jaegerTlsSecret $monNs) }}
-    {{- end }}
-    {{- range $key := list "tls.crt" "tls.key" }}
-      {{- if empty (get ($secret.data | default dict) $key) }}
-        {{- fail (printf "\n\n[FATAL] Jaeger TLS is enabled (monitoring.jaeger.tls.enabled, on by default in secure mode), but the Secret '%s' in the '%s' namespace has no (or an empty) '%s' key! Jaeger's OTLP gRPC receiver needs both tls.crt and tls.key.\n" $jaegerTlsSecret $monNs $key) }}
-      {{- end }}
-    {{- end }}
-  {{- end }}
-{{- end }}
-
-{{- /*
 Guard upgrades against deleting an incomplete spanner-bootstrap-job on the last
 location (where create-deployment.yaml creates it). Because lookup only returns
 objects against a live cluster, offline `helm template` and `--dry-run=client`
@@ -253,6 +231,33 @@ Phase 1 metadata upgrade locally can bypass with `--set skipPrepareUpgrade=true`
       {{- $newImage := include "spanner-omni.image" $ }}
       {{- if and $oldImage (ne $oldImage $newImage) }}
         {{- fail (printf "\n\n[FATAL] Image upgrade from '%s' to '%s' is blocked for single-server deployments (deployment.singleServer=true) because prepare-upgrade-job is skipped in single-server mode. Run Phase 1 metadata upgrade locally first and pass '--set skipPrepareUpgrade=true', or recreate the deployment for eval environments.\n" $oldImage $newImage) }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+
+{{- /*
+Validate deployment.rootServers.serveUserData=false topology constraints.
+When root servers do not serve user data, Service/spanner selects `server-type: non-root`,
+so single-server deployments, legacy unified StatefulSets (which lack the `server-type`
+label), and clusters with zero non-root replicas across all locations must be rejected.
+*/}}
+{{- if eq (include "spanner-omni.rootServers.serveUserData" .) "false" }}
+  {{- if $.Values.deployment.singleServer }}
+    {{- fail "\n\n[FATAL] Invalid configuration: 'deployment.rootServers.serveUserData=false' cannot be set when 'deployment.singleServer=true' because single-server deployments have no non-root servers!\n" }}
+  {{- end }}
+  {{- if not (include "spanner-omni.rootServers.dedicated" .) }}
+    {{- fail "\n\n[FATAL] 'deployment.rootServers.serveUserData=false' requires dedicated root server StatefulSets (spanner-*-rt), which are not present on this legacy unified cluster!\n" }}
+  {{- end }}
+  {{- range $loc := $platformValues.locations }}
+    {{- range $zObj := ($loc.zones | default list) }}
+      {{- if $zObj.singleServer }}
+        {{- fail (printf "\n\n[FATAL] Invalid configuration: 'deployment.rootServers.serveUserData=false' cannot be set when zone '%s' has 'singleServer=true'!\n" $zObj.name) }}
+      {{- end }}
+      {{- $replicaCount := int ($zObj.replicas | default $.Values.deployment.replicasPerZone | default 1) }}
+      {{- $rootServersCount := int ($zObj.rootServers | default $.Values.deployment.rootServersPerZone | default 1) }}
+      {{- if le (sub $replicaCount $rootServersCount) 0 }}
+        {{- fail (printf "\n\n[FATAL] Invalid configuration: 'deployment.rootServers.serveUserData=false' requires at least one non-root server in every zone, but zone '%s' has %d replica(s) and %d root server(s)!\n" $zObj.name $replicaCount $rootServersCount) }}
       {{- end }}
     {{- end }}
   {{- end }}

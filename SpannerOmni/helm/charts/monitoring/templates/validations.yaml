@@ -1,0 +1,35 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+{{- /*
+Validate Jaeger's TLS Secret when Jaeger TLS is enabled. lookup only returns
+objects against a live cluster (not for `helm template` or `--dry-run=client`),
+so only check when the target monitoring namespace is found.
+*/}}
+{{- $jaegerTlsEnabled := eq (include "monitoring.jaegerTlsEnabled" .) "true" }}
+{{- if $jaegerTlsEnabled }}
+  {{- $monNs := $.Values.namespace | default "monitoring" }}
+  {{- $jaegerTlsSecret := dig "tls" "secretName" "jaeger-tls" ($.Values.jaeger | default dict) }}
+  {{- if lookup "v1" "Namespace" "" $monNs }}
+    {{- $secret := lookup "v1" "Secret" $monNs $jaegerTlsSecret }}
+    {{- if not $secret }}
+      {{- fail (printf "\n\n[FATAL] Jaeger TLS is enabled (jaeger.tls.enabled, on by default in secure mode), but the Secret '%s' doesn't exist in the '%s' namespace! Create it with keys tls.crt and tls.key (e.g. `kubectl create secret tls %s --cert=... --key=... -n %s`), or set jaeger.tls.secretName.\n" $jaegerTlsSecret $monNs $jaegerTlsSecret $monNs) }}
+    {{- end }}
+    {{- range $key := list "tls.crt" "tls.key" }}
+      {{- if empty (get ($secret.data | default dict) $key) }}
+        {{- fail (printf "\n\n[FATAL] Jaeger TLS is enabled (jaeger.tls.enabled, on by default in secure mode), but the Secret '%s' in the '%s' namespace has no (or an empty) '%s' key! Jaeger's OTLP gRPC receiver needs both tls.crt and tls.key.\n" $jaegerTlsSecret $monNs $key) }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}

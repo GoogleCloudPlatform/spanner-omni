@@ -107,3 +107,19 @@ tests:
           value: Cluster
         documentIndex: 0
         template: services.yaml
+
+  - it: should omit server-type selector on Service/spanner by default
+    asserts:
+      - { documentIndex: 0, isNull: { path: 'spec.selector["server-type"]' } }
+      - { documentIndex: 1, isNull: { path: 'spec.selector["server-type"]' } }
+      - { documentIndex: 2, isNull: { path: 'spec.selector["server-type"]' } }
+
+  - it: should select server-type non-root only on Service/spanner when deployment.rootServers.serveUserData is false
+    set:
+      deployment:
+        rootServers:
+          serveUserData: false
+    asserts:
+      - { documentIndex: 0, equal: { path: 'spec.selector["server-type"]', value: non-root } }
+      - { documentIndex: 1, isNull: { path: 'spec.selector["server-type"]' } }
+      - { documentIndex: 2, isNull: { path: 'spec.selector["server-type"]' } }

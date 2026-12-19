@@ -39,4 +39,6 @@ spec:
     ports:
     - port: 9090
       targetPort: 9090
+      {{- if eq $serviceType "NodePort" }}
       nodePort: 30009
+      {{- end }}
