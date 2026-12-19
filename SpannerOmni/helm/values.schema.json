@@ -43,6 +43,9 @@
         },
         "onePodPerNode": {
           "type": "boolean"
+        },
+        "crossNamespaceOnePodPerNode": {
+          "type": "boolean"
         }
       }
     },
@@ -292,6 +295,7 @@
         },
         "nodeLabelKey": { "type": "string" },
         "nodeLabelValue": { "type": "string" },
+        "tolerations": { "type": "array" },
         "storage": {
           "type": "object",
           "properties": {

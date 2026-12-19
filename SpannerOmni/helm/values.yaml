@@ -378,6 +378,9 @@ defaults:
     # (for example, single-zone 3-host HA). Avoid setting to false for production
     # 1-zone deployments, where co-locating replicas on one node risks quorum loss.
     onePodPerNode: true
+    # Enforce one-pod-per-node anti-affinity across all namespaces (when `onePodPerNode`
+    # is true, and for default worker anti-affinity). Defaults to false.
+    crossNamespaceOnePodPerNode: false
 
   # The overall cluster topology for single or multi-region layout. locations will be ignored if singleServer is true.
   # You can specify the current location for helm deployment context via `--set currentLocation=<name>`
@@ -431,6 +434,8 @@ workers:
   # Node Placement Control
   nodeLabelKey: "spanner-role"
   nodeLabelValue: "workers"
+  # Optional additional tolerations for worker pods (merged with the default nodeLabelKey toleration).
+  tolerations: []
 
   # Storage Control for StatefulSet PVCs
   storage:

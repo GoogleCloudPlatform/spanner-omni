@@ -704,3 +704,73 @@ tests:
                   path: license
         documentIndex: 1
         template: worker-statefulset.yaml
+
+  - it: should emit cross-namespace podAntiAffinity when placement.crossNamespaceOnePodPerNode is true
+    set:
+      currentLocation: us
+      placement:
+        crossNamespaceOnePodPerNode: true
+      workers:
+        enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.affinity.podAntiAffinity.requiredDuringSchedulingIgnoredDuringExecution[0]
+          value:
+            labelSelector:
+              matchLabels:
+                app.kubernetes.io/component: spanner-worker
+            namespaceSelector: {}
+            topologyKey: kubernetes.io/hostname
+        documentIndex: 1
+        template: worker-statefulset.yaml
+
+  - it: should merge workers.tolerations with default spanner-role toleration
+    set:
+      currentLocation: us
+      workers:
+        enabled: true
+        tolerations:
+          - key: workload
+            operator: Equal
+            value: spanner-workers
+            effect: NoSchedule
+    asserts:
+      - equal:
+          path: spec.template.spec.tolerations
+          value:
+            - key: spanner-role
+              operator: Equal
+              value: workers
+              effect: NoSchedule
+            - key: workload
+              operator: Equal
+              value: spanner-workers
+              effect: NoSchedule
+        documentIndex: 1
+        template: worker-statefulset.yaml
+
+  - it: should emit workers.tolerations alone when workers.nodeLabelKey is empty
+    set:
+      currentLocation: us
+      workers:
+        enabled: true
+        nodeLabelKey: ""
+        tolerations:
+          - key: workload
+            operator: Equal
+            value: spanner-workers
+            effect: NoSchedule
+    asserts:
+      - isNull:
+          path: spec.template.spec.affinity.nodeAffinity
+        documentIndex: 1
+        template: worker-statefulset.yaml
+      - equal:
+          path: spec.template.spec.tolerations
+          value:
+            - key: workload
+              operator: Equal
+              value: spanner-workers
+              effect: NoSchedule
+        documentIndex: 1
+        template: worker-statefulset.yaml

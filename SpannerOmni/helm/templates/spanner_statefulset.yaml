@@ -28,6 +28,7 @@
 {{- $pinZones := and (not $isSingleServer) (eq $placement.failureDomainAssignment "static") }}
 {{- $crossZoneAffinity := and $multiZone (eq $placement.failureDomainAssignment "dynamic") }}
 {{- $onePodPerNode := $placement.onePodPerNode }}
+{{- $crossNamespaceOnePodPerNode := $placement.crossNamespaceOnePodPerNode }}
 
 # Root server overrides. Defaulted to an empty dict so an explicitly nil 'rootServers' does not fail rendering.
 {{- $rootServers := dict }}
@@ -143,11 +144,19 @@ spec:
             topologyKey: {{ $placement.failureDomainTopologyKey | quote }}
           {{- end }}
           {{- if $onePodPerNode }}
+          {{- if $crossNamespaceOnePodPerNode }}
+          - labelSelector:
+              matchLabels:
+                app.kubernetes.io/component: spanner
+            namespaceSelector: {}
+            topologyKey: "kubernetes.io/hostname"
+          {{- else }}
           - labelSelector:
               matchLabels:
                 {{- include "spanner-omni.selectorLabels" $ | nindent 16 }}
                 app.kubernetes.io/component: spanner
             topologyKey: "kubernetes.io/hostname"
+          {{- end }}
           {{- end }}
         {{- if $crossZoneAffinity }}
         podAffinity:
